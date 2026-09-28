@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
 * {
   margin: 0;
   padding: 0;
@@ -5,52 +7,79 @@
 }
 
 :root {
-  --coke-red: #700202;
-  --coke-dark-red:  #c70505;
-  --coke-deep-red: #a10808;
+  /* ── T2T Glass Fintech — Design Tokens ─────────────────── */
+  /* Palette (unchanged) */
+  --bg: #f6f8fb;
+  --surface: #ffffff;
 
-  --gray-900: #111827;
-  --gray-800: #1f2937;
-  --gray-700: #374151;
-  --gray-600: #4b5563;
-  --gray-500: #6b7280;
-  --gray-400: #9ca3af;
-  --gray-300: #d1d5db;
-  --gray-200: #e5e7eb;
-  --gray-100: #f7f7f7;
+  --text-primary: #0f172a;
+  --text-secondary: #52637a;
+  --text-muted: #8b99ab;
 
-  --danger-red: #ef4444;
-  --warning-yellow: #f59e0b;
-  --success-green: #10b981;
+  --border: #e4e9f0;
+  --border-strong: #d3dae4;
+
+  --green-700: #067a55;
+  --green-600: #0e9f6e;
+  --green-500: #12b981;
+  --green-100: #d1f5e6;
+  --green-50: #e9faf2;
+
+  --gold: #f59e0b;
+  --gold-50: #fef3c7;
+  --btc: #f7931a;
+  --btc-50: #fef0e3;
+  --blue: #2563eb;
+  --blue-50: #e8effd;
+  --red: #dc2626;
+  --red-50: #fee2e2;
+
+  /* NEW — Glass system */
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-blur: saturate(180%) blur(18px);
+
+  /* Glow accents */
+  --glow-green: 0 8px 28px rgba(18, 185, 129, 0.28);
+  --glow-gold: 0 8px 28px rgba(245, 158, 11, 0.28);
+
+  /* Layered shadows — kept, tuned */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 2px 4px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 4px 8px rgba(15, 23, 42, 0.04), 0 16px 40px rgba(15, 23, 42, 0.1);
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-xl: 22px;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  color: var(--text-primary);
+  background: var(--bg);
 }
 
+/* App shell — soft aurora mesh behind the glass */
 .app-background {
   min-height: 100vh;
-  background: linear-gradient(
-    135deg,
-    var(--coke-red) 0%,
-    var(--coke-dark-red) 50%,
-    var(--coke-deep-red) 100%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background:
+    radial-gradient(1100px 520px at 88% -12%, rgba(18, 185, 129, 0.13), transparent 58%),
+    radial-gradient(900px 480px at -12% 18%, rgba(37, 99, 235, 0.07), transparent 55%),
+    radial-gradient(1000px 560px at 50% 118%, rgba(245, 158, 11, 0.1), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   position: relative;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
 button {
@@ -60,4 +89,143 @@ button {
 
 input {
   font-family: inherit;
+}
+
+/* ── Shared primitives ─────────────────────────────────── */
+
+/* Brand logo lockup */
+.t2t-brand-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.t2t-brand-mark .mark {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--green-500), var(--green-700));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.t2t-brand-mark .sub {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+}
+
+/* Glass card — the core primitive */
+.t2t-card {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Buttons */
+.btn-primary-green {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--green-500), var(--green-600));
+  color: #fff;
+  border: none;
+  padding: 13px 26px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: filter 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: var(--glow-green);
+}
+.btn-primary-green:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 34px rgba(18, 185, 129, 0.36);
+}
+.btn-primary-green:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+
+.btn-outline-slate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  padding: 13px 26px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+.btn-outline-slate:hover {
+  border-color: var(--green-500);
+  color: var(--green-700);
+  background: var(--glass-strong);
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #fbbf24, var(--gold));
+  color: #78350f;
+  border: none;
+  padding: 13px 26px;
+  border-radius: 14px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: filter 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: var(--glow-gold);
+}
+.btn-gold:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 34px rgba(245, 158, 11, 0.36);
+}
+.btn-gold:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Status pills */
+.pill-soft-green {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--green-50);
+  color: var(--green-700);
+  border: 1px solid var(--green-100);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--green-500);
+  border-radius: 50%;
+  animation: t2t-pulse 2s ease-in-out infinite;
+}
+@keyframes t2t-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(18, 185, 129, 0.4); }
+  50% { box-shadow: 0 0 0 5px rgba(18, 185, 129, 0.08); }
 }

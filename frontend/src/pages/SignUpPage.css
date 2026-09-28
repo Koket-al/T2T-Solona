@@ -1,6 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&display=swap');
+/* ═══ T2T Auth Gate — Clean Fintech Light (shared by Login & Signup) ═══ */
 
-/* REUSING THE CYBER-GATE LAYOUT FROM LOGIN FOR CONSISTENCY */
 .login-gate-wrapper {
     min-height: 100vh;
     width: 100vw;
@@ -8,142 +7,154 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at center, #1a0000 0%, #000 100%);
-    font-family: 'Space Grotesk', sans-serif;
+    background:
+        radial-gradient(900px 500px at 85% -10%, rgba(18, 185, 129, 0.08), transparent 60%),
+        radial-gradient(700px 400px at 0% 110%, rgba(245, 158, 11, 0.07), transparent 60%),
+        var(--bg);
     position: relative;
     overflow: hidden;
+    padding: 24px;
 }
 
+/* Soft decorative blob */
 .cyber-ring {
     position: absolute;
-    width: 700px;
-    height: 700px;
-    border: 1px solid rgba(220, 38, 38, 0.05);
+    width: 620px;
+    height: 620px;
+    background: radial-gradient(circle, rgba(18, 185, 129, 0.07), transparent 65%);
     border-radius: 50%;
-    animation: rotate 25s linear infinite;
-}
-
-@keyframes rotate {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    pointer-events: none;
 }
 
 .login-glass-card {
     width: 100%;
     max-width: 440px;
-    background: rgba(255, 255, 255, 0.02);
-    backdrop-filter: blur(25px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 40px;
-    padding: 40px 50px;
-    box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 44px 42px;
+    box-shadow: var(--shadow-lg);
     z-index: 10;
 }
 
 .login-header {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 28px;
 }
 
 .brand-logo-text {
-    font-size: 3rem;
+    font-size: 2.4rem;
     font-weight: 900;
-    color: #dc2626;
+    letter-spacing: -1.5px;
     margin: 0;
     line-height: 1;
+    background: linear-gradient(135deg, var(--green-600), var(--green-700));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .brand-subtext {
-    font-size: 10px;
-    letter-spacing: 5px;
-    color: #444;
+    font-size: 0.6rem;
+    letter-spacing: 4px;
+    color: var(--text-muted);
     text-transform: uppercase;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
+    font-weight: 800;
 }
 
 .gate-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #fff;
-    letter-spacing: 2px;
-    margin-bottom: 10px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
 }
 
 .system-status {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 8px;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
-    padding: 5px 15px;
-    border-radius: 20px;
-    font-weight: bold;
+    gap: 7px;
+    font-size: 0.68rem;
+    color: var(--green-700);
+    background: var(--green-50);
+    border: 1px solid var(--green-100);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-weight: 700;
 }
 
 .login-form-cyber {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-}
-
-.input-group div {
-    background: #000 !important;
-    border: 1px solid #222 !important;
-    border-radius: 15px !important;
+    gap: 14px;
 }
 
 .strength-meter-container {
-    padding: 5px 0;
+    padding: 4px 0;
 }
 
 .gate-submit-btn {
     width: 100%;
-    padding: 18px;
-    background: #dc2626;
+    padding: 15px;
+    background: var(--green-600);
     color: white;
-    font-weight: 900;
+    font-weight: 800;
     border: none;
-    border-radius: 18px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    letter-spacing: 2px;
-    font-size: 12px;
-    transition: 0.3s;
-    margin-top: 10px;
+    letter-spacing: 0.3px;
+    font-size: 0.95rem;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    margin-top: 8px;
+    box-shadow: 0 4px 14px rgba(14, 159, 110, 0.25);
+}
+
+.gate-submit-btn:hover {
+    background: var(--green-700);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(14, 159, 110, 0.3);
 }
 
 .cyber-error-box {
-    background: rgba(220, 38, 38, 0.1);
-    border: 1px solid rgba(220, 38, 38, 0.2);
-    color: #f87171;
-    padding: 12px;
-    border-radius: 12px;
-    font-size: 11px;
+    background: var(--red-50);
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
     display: flex;
     align-items: center;
     gap: 10px;
+    font-weight: 600;
 }
 
 .login-gate-footer {
-    margin-top: 25px;
+    margin-top: 26px;
     text-align: center;
-    font-size: 10px;
-    color: #444;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
 }
 
 .signup-highlight {
-    color: #fff;
+    color: var(--green-700);
     text-decoration: none;
-    font-weight: bold;
+    font-weight: 700;
     margin-left: 5px;
+}
+
+.signup-highlight:hover {
+    text-decoration: underline;
 }
 
 .bottom-compliance {
     position: absolute;
-    bottom: 30px;
-    font-size: 9px;
-    color: #1a1a1a;
-    letter-spacing: 4px;
+    bottom: 26px;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    z-index: 10;
 }
 
 .pulse-icon {
@@ -152,7 +163,7 @@
 
 @keyframes pulse {
     0% { opacity: 1; }
-    50% { opacity: 0.3; }
+    50% { opacity: 0.35; }
     100% { opacity: 1; }
 }
 

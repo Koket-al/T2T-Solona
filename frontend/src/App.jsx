@@ -9,7 +9,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import MarketplacePage from "./pages/MarketplacePage";
 import LotteryPage from "./pages/LotteryPage";
-import CreditDashboard from "./pages/CreditDashboard";
+import WalletPage from "./pages/WalletPage";
 import SafetyPage from "./pages/SafetyPage";
 
 import HomePage from "./pages/HomePage"; 
@@ -17,8 +17,8 @@ import LoadingSpinner from "./components/LoadingSpinner";
 import { Toaster } from "react-hot-toast";
 import { useAuthStore } from "./store/authStore";
 import { useEffect } from "react";
-import NetworkHealth from "./pages/NetworkHealth";
-import SecurityHub from "./pages/SecurityHub";
+import ShopManager from "./pages/ShopManager";
+import LotteryManager from "./pages/LotteryManager";
 import Inventory from "./pages/Inventory";
 import SmartBinAI from "./pages/SmartBinAI";
 
@@ -76,10 +76,10 @@ function App() {
   return (
     <Router>
       <div className="app-background">
-        {/* Consistent Cyber-Red Atmosphere */}
-        <FloatingShape color="bg-red-600" size="w-64" top="-5%" left="10%" delay={0} />
-        <FloatingShape color="bg-red-900" size="w-48" top="70%" left="80%" delay={5} />
-        <FloatingShape color="bg-zinc-800" size="w-32" top="40%" left="-10%" delay={2} />
+        {/* Soft light-mode ambient shapes */}
+        <FloatingShape color="bg-green-500" size="w-64" top="-5%" left="10%" delay={0} />
+        <FloatingShape color="bg-lime-500" size="w-48" top="70%" left="80%" delay={5} />
+        <FloatingShape color="bg-emerald-500" size="w-32" top="40%" left="-10%" delay={2} />
 
         <Routes>
           {/* 
@@ -133,10 +133,10 @@ function App() {
           />
 
           <Route
-            path="/credit-identity"
+            path="/wallet"
             element={
               <ProtectedRoute>
-                <CreditDashboard />
+                <WalletPage />
               </ProtectedRoute>
             }
           />
@@ -189,13 +189,11 @@ function App() {
                 <ResetPasswordPage />
               </RedirectAuthenticatedUser>
             }
-          />
-          <Route 
-  path="/smart-bin" 
+          />     <Route path="/smart-bin" 
   element={<ProtectedRoute><SmartBinAI /></ProtectedRoute>} 
 />
-     <Route path="/admin/health" element={<AdminRoute><NetworkHealth /></AdminRoute>} />
-<Route path="/admin/security" element={<AdminRoute><SecurityHub /></AdminRoute>} />
+<Route path="/admin/shop" element={<AdminRoute><ShopManager /></AdminRoute>} />
+<Route path="/admin/lottery" element={<AdminRoute><LotteryManager /></AdminRoute>} />
 <Route path="/admin/inventory" element={<AdminRoute><Inventory /></AdminRoute>} />
 
 

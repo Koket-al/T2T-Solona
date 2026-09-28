@@ -1,35 +1,18 @@
 import Scan from "../models/Scan.js";
 import QrCode from "../models/QrCode.js";
 import { User } from "../models/user.model.js";
-import { verifyStacksPayment } from "../utils/stacksVerifier.js";
+import { mintTokensForConversion, POINTS_PER_TOKEN } from "./token.constants.js";
 
-// 1. CHECK PRODUCT SAFETY (Paywalled via x402)
+// 1. CHECK PRODUCT SAFETY (Free for everyone)
 export const checkProductSafety = async (req, res) => {
   try {
     const { hash } = req.body;
-    const user = await User.findById(req.userId);
     const bottleHash = hash.toUpperCase();
 
     const qr = await QrCode.findOne({ hash: bottleHash });
-    if (!qr) return res.status(404).json({ message: "Product hash not found in global ledger." });
+    if (!qr) return res.status(404).json({ message: "This bottle code was not found. Check it and try again." });
 
-    // Check if user has already paid for this specific bottle safety data
-    const hasPaid = user.paidSafetyHashes.includes(bottleHash);
-
-    if (!hasPaid) {
-        // TRIGGER x402: Send 402 Payment Required
-        return res.status(402).json({
-            success: false,
-            message: "Bitcoin Payment Required to unlock Safety Passport",
-            paymentRequest: {
-                amount: 1000, // 0.001 STX
-                recipient: process.env.STACKS_ADMIN_ADDRESS,
-                memo: `Safety Unlock: ${bottleHash}`
-            }
-        });
-    }
-
-    // DATA UNLOCKED: Return the dynamic data entered by Admin
+    // DATA FREE FOR ALL: Return the dynamic data entered by Admin
     res.status(200).json({
       success: true,
       safetyReport: {
@@ -45,38 +28,11 @@ export const checkProductSafety = async (req, res) => {
       }
     });
   } catch (error) { 
-    res.status(500).json({ message: "Safety Ledger Connection Error" }); 
+    res.status(500).json({ message: "Safety data connection error" }); 
   }
 };
 
-// 2. UNLOCK SAFETY DATA (Fulfills the x402 payment)
-export const unlockSafetyData = async (req, res) => {
-    try {
-      const { txId, hash } = req.body;
-      const bottleHash = hash.toUpperCase();
-  
-      // Verify STX Transaction on the blockchain
-      const isPaid = await verifyStacksPayment(txId, 1000, process.env.STACKS_ADMIN_ADDRESS);
-      
-      if (!isPaid) {
-          return res.status(400).json({ message: "Blockchain verification pending or failed." });
-      }
-  
-      const user = await User.findById(req.userId);
-      
-      // Save hash to user's "Paid" list
-      if (!user.paidSafetyHashes.includes(bottleHash)) {
-          user.paidSafetyHashes.push(bottleHash);
-          await user.save();
-      }
-  
-      res.status(200).json({ success: true, message: "Safety Passport Provisioned!" });
-    } catch (error) { 
-      res.status(500).json({ message: "Internal Auth Error" }); 
-    }
-};
-
-// 3. REDEEM BOTTLE (Points & Birr)
+// 2. REDEEM BOTTLE (Earn points)
 export const scanQr = async (req, res) => {
   try {
     const { hash, isAiVerified } = req.body; // isAiVerified is sent only by the Smart Bin
@@ -84,11 +40,10 @@ export const scanQr = async (req, res) => {
 
     if (!qr || !qr.isActive) return res.status(400).json({ message: "Invalid or used code" });
 
-    // 🛑 INDUSTRIAL SECURITY RULE:
     // If the code is a BODY code but the request is NOT from an AI Bin
     if (qr.codeType === "BODY" && !isAiVerified) {
         return res.status(403).json({ 
-            message: "REJECTED: This is a Bottle Body code. Please visit an AI Smart Bin to recycle and earn." 
+            message: "This is a bottle body code. Please visit an AI Smart Bin to recycle and earn." 
         });
     }
 
@@ -103,7 +58,7 @@ export const scanQr = async (req, res) => {
             status: "valid" 
         });
     } catch (e) {
-        if (e.code === 11000) return res.status(400).json({ message: "You already claimed this specific bottle reward!" });
+        if (e.code === 11000) return res.status(400).json({ message: "You already claimed the reward for this bottle." });
         throw e;
     }
 
@@ -117,7 +72,7 @@ export const scanQr = async (req, res) => {
     res.status(200).json({ 
         success: true, 
         pointsAdded: qr.rewardPoints, 
-        message: qr.codeType === "CAP" ? "Loyalty points added!" : "AI Recycling points added!" 
+        message: qr.codeType === "CAP" ? "Points added to your wallet!" : "Recycling points added!" 
     });
   } catch (error) {
     console.error("Scan error:", error);
@@ -125,64 +80,52 @@ export const scanQr = async (req, res) => {
   }
 };
 
-// 4. CONVERT POINTS TO BIRR
-export const convertPointsToBirr = async (req, res) => {
+// 3. CONVERT POINTS TO T2T TOKENS (100 points = 1 T2T)
+export const convertPointsToTokens = async (req, res) => {
   try {
     const user = await User.findById(req.userId);
-    if (user.points < 100) return res.status(400).json({ message: "Minimum 100 points needed for conversion." });
+    if (user.points < POINTS_PER_TOKEN) {
+      return res.status(400).json({ message: `You need at least ${POINTS_PER_TOKEN} points to convert.` });
+    }
 
-    const birrEarned = Math.floor(user.points / 1);
-    user.birrBalance += birrEarned;
-    user.points = 0; 
+    const tokensEarned = Math.floor(user.points / POINTS_PER_TOKEN);
+    const pointsSpent = tokensEarned * POINTS_PER_TOKEN;
+
+    user.points -= pointsSpent;
+    user.tokenBalance += tokensEarned;
     await user.save();
+
+    // Mint the real tokens on Sepolia (never blocks the user if it fails)
+    const txHash = await mintTokensForConversion(tokensEarned, `User ${user.recyclerId} converted ${pointsSpent} points`);
 
     res.status(200).json({ 
         success: true, 
-        newPoints: 0, 
-        newBirrBalance: user.birrBalance, 
-        birrEarned,
-        message: `Successfully converted to ${birrEarned} Birr!`
+        newPoints: user.points, 
+        newTokenBalance: user.tokenBalance, 
+        tokensEarned,
+        txHash,
+        message: `Done! You got ${tokensEarned} T2T token${tokensEarned === 1 ? "" : "s"}.`,
     });
-  } catch (e) { res.status(500).json({ message: "Conversion failed" }); }
+  } catch (e) { 
+    console.error("Convert error:", e);
+    res.status(500).json({ message: "Conversion failed" }); 
+  }
 };
 
-// 5. UPDATE WALLET
-export const updateWallet = async (req, res) => {
-    try {
-      const { walletAddress } = req.body;
-      if (!walletAddress || !walletAddress.startsWith("ST")) {
-          return res.status(400).json({ message: "Invalid Stacks Address" });
-      }
-      await User.findByIdAndUpdate(req.userId, { walletAddress });
-      res.status(200).json({ success: true, message: "Stacks Identity Synced" });
-    } catch (error) { res.status(500).json({ message: "Identity link failed" }); }
-};
+// 4. GET WALLET SUMMARY (kept for compatibility - the main one is wallet.controller)
+export const getWalletSummary = async (req, res) => {
+  try {
+    const user = await User.findById(req.userId);
+    const totalScans = await Scan.countDocuments({ user: req.userId, status: "valid" });
 
-// 6. WITHDRAW TOKENS (Sell for Cash)
-export const processWithdrawal = async (req, res) => {
-    try {
-      const { amount, method, details, tokenType } = req.body; 
-      const user = await User.findById(req.userId);
-      
-      // Fixed: Sell only from Coins (CODA/CTC), not points
-      const balanceKey = tokenType === "CTC" ? "ctcBalance" : "codaBalance";
-      
-      if (user[balanceKey] < amount) return res.status(400).json({ message: `Insufficient ${tokenType} balance` });
-  
-      user[balanceKey] -= amount;
-      await user.save();
-      
-      res.status(200).json({ 
-          success: true, 
-          message: "Withdrawal Successful", 
-          newBirrBalance: user.birrBalance, 
-          newCtcBalance: user.ctcBalance,
-          receipt: {
-            txRef: "T2T-" + Math.random().toString(36).substring(7).toUpperCase(),
-            amountETB: (amount * 5.0).toFixed(2),
-            phone: details,
-            method: method
-          }
-      });
-    } catch (e) { res.status(500).json({ message: "Payment Gateway Error" }); }
+    res.status(200).json({
+      success: true,
+      points: user.points,
+      tokenBalance: user.tokenBalance,
+      totalRecycled: totalScans,
+      pointsPerToken: POINTS_PER_TOKEN
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Could not load wallet" });
+  }
 };

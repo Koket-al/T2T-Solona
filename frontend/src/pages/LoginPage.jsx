@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Lock, Loader, ShieldCheck, Globe } from "lucide-react";
+import { Mail, Lock, Loader, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import Input from "../components/Input";
 import { useAuthStore } from "../store/authStore";
@@ -33,11 +33,8 @@ const LoginPage = () => {
             <h1 className="brand-logo-text">T2T</h1>
             <p className="brand-subtext">TECHNOLOGIES</p>
           </div>
-          <h2 className="gate-title">IDENTITY AUTHENTICATION</h2>
-          <div className="system-status">
-            <Globe size={12} className="pulse-icon" /> 
-            <span>SECURE NODE 01: ONLINE</span>
-          </div>
+          <h2 className="gate-title">Welcome back</h2>
+          <p className="brand-subtext" style={{ marginBottom: 0 }}>Sign in to your T2T wallet</p>
         </div>
 
         <form onSubmit={handleLogin} className="login-form-cyber">
@@ -45,7 +42,7 @@ const LoginPage = () => {
             <Input
               icon={Mail}
               type="email"
-              placeholder="Operator Email"
+              placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -55,7 +52,7 @@ const LoginPage = () => {
             <Input
               icon={Lock}
               type="password"
-              placeholder="Security Key"
+              placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -63,7 +60,7 @@ const LoginPage = () => {
 
           <div className="forgot-password-box">
             <Link to="/forgot-password">
-              REQUEST KEY RESET
+              Forgot password?
             </Link>
           </div>
 
@@ -78,28 +75,28 @@ const LoginPage = () => {
           )}
 
           <motion.button
-            whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(220, 38, 38, 0.4)" }}
+            whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             className="gate-submit-btn"
             type="submit"
             disabled={isLoading}
           >
-            {isLoading ? <Loader className="spinner" /> : "INITIATE SESSION"}
+            {isLoading ? <Loader className="spinner" /> : "Sign in"}
           </motion.button>
         </form>
 
         <div className="login-gate-footer">
           <p>
-            UNAUTHORIZED ACCESS PROHIBITED?{" "}
+            New to T2T?{" "}
             <Link to="/signup" className="signup-highlight">
-                CREATE IDENTITY
+                Create an account
             </Link>
           </p>
         </div>
       </motion.div>
 
       <div className="bottom-compliance">
-        T2T PROTOCOL v4.0.2 | ENCRYPTION: ACTIVE
+        T2T TECHNOLOGIES · POWERED BY SEPOLIA BLOCKCHAIN
       </div>
     </div>
   );

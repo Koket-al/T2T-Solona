@@ -11,27 +11,26 @@
   "type": "module",
   "description": "",
   "dependencies": {
-    "@stacks/blockchain-api-client": "^8.13.6",
-    "@stacks/network": "^7.3.1",
-    "@stacks/transactions": "^7.3.1",
     "@tailwindcss/vite": "^4.1.17",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
     "crypto": "^1.0.1",
-    "dotenv": "^17.2.3",
+    "dotenv": "^17.4.2",
     "ethers": "^6.16.0",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.2.1",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.5.2",
     "helmet": "^8.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "mailtrap": "^4.3.0",
-    "mongoose": "^8.19.3",
+    "jsonwebtoken": "^9.0.3",
+    "mailtrap": "^4.6.0",
+    "mongoose": "^8.24.0",
     "nodemailer": "^6.10.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "solc": "^0.8.37"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.22",
-    "nodemon": "^3.1.10",
+    "nodemon": "^3.1.14",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.17"
   }

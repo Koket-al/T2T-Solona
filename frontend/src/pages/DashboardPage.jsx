@@ -2,71 +2,73 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { useAuthStore, api } from "../store/authStore";
 import toast from "react-hot-toast";
-import { Link } from "react-router-dom";
-import { LayoutDashboard, Wallet, ShoppingBag, Trophy, ShieldCheck, History, LogOut, ArrowRightLeft, Zap, Globe, User } from "lucide-react";
+import { Recycle } from "lucide-react";
+import AppSidebar from "../components/AppSidebar";
 import '../pages/DashboardPage.css';
 
 const DashboardPage = () => {
-  const { user, logout, convertPointsToBirr } = useAuthStore();
+  const { user, logout, convertPointsToTokens } = useAuthStore();
   const [manualCode, setManualCode] = useState("");
   const [status, setStatus] = useState("");
+  const [isConverting, setIsConverting] = useState(false);
 
   const handleClaim = async (e) => {
     e.preventDefault();
     try {
       const res = await api.post("/rewards/scan", { hash: manualCode.toUpperCase() });
-      setStatus(`✅ SUCCESS: +${res.data.pointsAdded} PTS`);
+      setStatus(`SUCCESS: +${res.data.pointsAdded} points added`);
       if (user) user.points += res.data.pointsAdded;
-    } catch (err) { setStatus("❌ ERROR"); }
+    } catch (err) { setStatus("ERROR: Code not valid"); }
   };
 
   const handleConvert = async () => {
+    setIsConverting(true);
     try {
-      const res = await convertPointsToBirr();
+      const res = await convertPointsToTokens();
       toast.success(res.message);
-    } catch (e) { toast.error("100 Points Required"); }
+    } catch (e) {
+      toast.error(e.response?.data?.message || "You need at least 100 points");
+    } finally {
+      setIsConverting(false);
+    }
   };
 
   return (
     <div className="t2t-main-layout">
-      <aside className="t2t-sidebar">
-        <div className="sidebar-brand"><div className="brand-logo">T2T</div><span>TECHNOLOGIES</span></div>
-        <nav className="sidebar-nav">
-          <Link to="/" className="nav-item active"><LayoutDashboard size={20} /> Dashboard</Link>
-          <Link to="/marketplace" className="nav-item"><ShoppingBag size={20} /> Marketplace</Link>
-          <Link to="/lottery" className="nav-item"><Trophy size={20} /> Mega Lottery</Link>
-          <Link to="/safety-verification" className="nav-item"><ShieldCheck size={20} /> Food Safety</Link>
-          <Link to="/credit-identity" className="nav-item"><History size={20} /> Credit ID</Link>
-          
-
-        </nav>
-        <div className="sidebar-footer"><button onClick={logout} className="logout-btn-premium"><LogOut size={18} /> LOGOUT</button></div>
-      </aside>
+      <AppSidebar onLogout={logout} />
 
       <main className="t2t-content-area">
         <header className="content-header">
-            <div><h1>Command Center</h1><p>ID: <span className="text-red-500">{user?.recyclerId}</span></p></div>
-            <div className="header-status"><Globe size={14} className="pulse-icon" /><span>BITCOIN LAYER ACTIVE</span></div>
+            <div><h1>My Dashboard</h1><p>ID: <span className="text-red-500">{user?.recyclerId}</span></p></div>
+            <div className="header-status"><Recycle size={14} className="pulse-icon" /><span>T2T TOKEN LIVE</span></div>
         </header>
 
         <div className="dashboard-grid">
-          <div className="grid-card vault-card">
-            <h3>Asset Vault</h3>
-            <div className="balance-display">
-                <div className="balance-item"><span className="label">Points</span><span className="value">{user?.points || 0}</span></div>
-                <div className="balance-item gold-text"><span className="label">BIRR BALANCE</span><span className="value">{user?.birrBalance || 0} <small>ETB</small></span></div>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card vault-card">
+            <div className="card-header-flex">
+              <h3>My Money</h3>
+              <Recycle size={22} style={{ opacity: 0.8 }} />
             </div>
-            <button onClick={handleConvert} className="convert-btn-ultra">CONVERT POINTS → BIRR</button>
-          </div>
+            <div className="balance-display">
+                <div className="balance-item"><span className="label">POINTS</span><span className="value">{user?.points || 0}</span></div>
+                <div className="balance-item gold-text"><span className="label">T2T TOKENS</span><span className="value">{user?.tokenBalance || 0}</span></div>
+            </div>
+            <button onClick={handleConvert} disabled={isConverting} className="convert-btn-ultra">
+              {isConverting ? "CONVERTING..." : "TURN POINTS INTO T2T TOKENS"}
+            </button>
+            <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.72rem', marginTop: '10px', textAlign: 'center', fontWeight: 700, letterSpacing: '0.6px' }}>
+              100 points = 1 T2T token
+            </p>
+          </motion.div>
 
-          <div className="grid-card redeem-card">
-            <h3>Redeem Bottle Code</h3>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="grid-card">
+            <h3>Enter The Code Under The Cap</h3>
             <form onSubmit={handleClaim} className="redeem-form">
-              <input type="text" value={manualCode} onChange={(e) => setManualCode(e.target.value.toUpperCase())} maxLength={8} placeholder="CODE" />
-              <button type="submit">CLAIM REWARD</button>
+              <input type="text" value={manualCode} onChange={(e) => setManualCode(e.target.value.toUpperCase())} maxLength={8} placeholder="8-DIGIT CODE" />
+              <button type="submit">GET MY REWARD</button>
             </form>
             {status && <div className="status-pill">{status}</div>}
-          </div>
+          </motion.div>
         </div>
       </main>
     </div>

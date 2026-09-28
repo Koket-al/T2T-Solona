@@ -274,24 +274,11 @@ export const checkAuth = async (req, res) => {
   }
 };
 
+// Placeholder kept for compatibility. The Stacks wallet link was removed
+// when the project moved to the T2T token economy.
 export const updateWallet = async (req, res) => {
-  try {
-    const { walletAddress } = req.body;
-
-    const walletExists = await User.findOne({ walletAddress });
-    if (walletExists && walletExists._id.toString() !== req.userId) {
-      return res.status(400).json({
-        success: false,
-        message: "SECURITY ALERT: Wallet already registered",
-      });
-    }
-
-    await User.findByIdAndUpdate(req.userId, { walletAddress });
-    res.status(200).json({
-      success: true,
-      message: "Wallet synchronized successfully",
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Identity sync failed" });
-  }
+  res.status(400).json({
+    success: false,
+    message: "Wallet linking is no longer needed. Tokens are held in your T2T account.",
+  });
 };

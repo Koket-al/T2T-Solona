@@ -1,18 +1,17 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { useAuthStore, api } from "../store/authStore";
-import { ShieldCheck, Search, LayoutDashboard, ShoppingBag, Trophy, Wallet, LogOut, Globe, Lock, History as HistoryIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ShieldCheck, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
-import "../pages/DashboardPage.css"; 
+import AppSidebar from "../components/AppSidebar";
+import "../pages/DashboardPage.css";
 
 const SafetyPage = () => {
-  const { logout, payX402, unlockSafety, user } = useAuthStore();
+  const { logout } = useAuthStore();
   const [code, setCode] = useState("");
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const handleLogout = () => logout();
 
   const handleCheck = async (e) => {
     if (e) e.preventDefault();
@@ -23,85 +22,48 @@ const SafetyPage = () => {
     const bottleHash = code.toUpperCase();
 
     try {
-      // 1. Initial Attempt
       const res = await api.post("/rewards/safety-check", { hash: bottleHash });
       setReport(res.data.safetyReport);
-      toast.success("Identity Verified: Data Unlocked");
-
+      toast.success("Code verified. Product info unlocked");
     } catch (err) {
-      if (err.response?.status === 402) {
-        // 🚀 x402 MOMENT: Payment Required
-        toast("Bitcoin micro-payment required", { icon: '₿' });
-        
-        try {
-          const reqData = err.response.data.paymentRequest;
-          const txId = await payX402(reqData); // Trigger Wallet
-          
-          toast.loading("Verifying on Bitcoin Layer...");
-          await new Promise(r => setTimeout(r, 6000)); // Delay for indexer
-          
-          // 2. Sync backend that we paid
-          await unlockSafety(txId, bottleHash);
-          
-          // 3. Retry to see the data
-          const finalRes = await api.post("/rewards/safety-check", { hash: bottleHash });
-          setReport(finalRes.data.safetyReport);
-          toast.dismiss();
-          toast.success("Access Granted!");
-
-        } catch (payErr) {
-            toast.dismiss();
-            toast.error("Payment failed or cancelled");
-        }
-      } else {
-        toast.error(err.response?.data?.message || "Invalid bottle code");
-      }
+      toast.error(err.response?.data?.message || "That bottle code is not valid");
     } finally { setLoading(false); }
   };
 
   return (
     <div className="t2t-main-layout">
-      <aside className="t2t-sidebar">
-        <div className="sidebar-brand"><div className="brand-logo">T2T</div><span>TECHNOLOGIES</span></div>
-        <nav className="sidebar-nav">
-          <Link to="/" className="nav-item"><LayoutDashboard size={20} /> Dashboard</Link>
-          <Link to="/marketplace" className="nav-item"><ShoppingBag size={20} /> Marketplace</Link>
-          <Link to="/lottery" className="nav-item"><Trophy size={20} /> Mega Lottery</Link>
-          <Link to="/safety-verification" className="nav-item active"><ShieldCheck size={20} /> Food Safety</Link>
-          <Link to="/credit-identity" className="nav-item"><HistoryIcon size={20} /> Credit ID</Link>
-        </nav>
-        <div className="sidebar-footer"><button onClick={handleLogout} className="logout-btn-premium"><LogOut size={18} /> LOGOUT</button></div>
-      </aside>
+      <AppSidebar onLogout={logout} />
 
       <main className="t2t-content-area">
         <header className="content-header">
-          <div><h1>Product Passport</h1><p>Traceability powered by <span className="text-red-500">Bitcoin Layer 2</span></p></div>
-          <div className="header-status" style={{borderColor: '#facc15', color: '#facc15'}}><Lock size={14} /> x402 ACTIVE</div>
+          <div><h1>Check Your Drink</h1><p>See if your product is real before you drink it — always free</p></div>
+          <div className="header-status"><CheckCircle2 size={14} /> FREE CHECK</div>
         </header>
 
         <div className="dashboard-grid" style={{ gridTemplateColumns: '1fr' }}>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card" style={{ maxWidth: '600px', margin: '0 auto', width: '100%' }}>
+            <h3>Verify Before You Drink</h3>
             <form onSubmit={handleCheck} className="redeem-form">
-              <input type="text" placeholder="BOTTLE HASH" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} />
-              <button type="submit" disabled={loading}>{loading ? "SEARCHING..." : "VERIFY (0.001 STX)"}</button>
+              <input type="text" placeholder="8-DIGIT CODE" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} />
+              <button type="submit" disabled={loading}>{loading ? "CHECKING..." : "CHECK PRODUCT"}</button>
             </form>
           </motion.div>
 
           {report && (
-            <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} className="grid-card" style={{ maxWidth: '800px', margin: '30px auto 0', border: '2px solid #22c55e', background: 'linear-gradient(145deg, rgba(6, 32, 6, 0.6), rgba(0, 0, 0, 0.9))' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px', color: '#22c55e', marginBottom: '30px' }}>
-                <ShieldCheck size={40} className="pulse-icon" /> <h2 style={{ margin: 0, fontWeight: '900', letterSpacing: '2px' }}>PASSPORT VERIFIED</h2>
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="grid-card" style={{ maxWidth: '800px', margin: '26px auto 0', border: '1px solid var(--green-100)', background: 'linear-gradient(135deg, var(--green-50), var(--glass-strong))' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', color: 'var(--green-700)', marginBottom: '26px' }}>
+                <ShieldCheck size={36} className="pulse-icon" /> <h2 style={{ margin: 0, fontWeight: 900, letterSpacing: '-0.8px', fontSize: '1.35rem' }}>Product is real</h2>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '30px' }}>
-                <div className="balance-item"><span className="label">BATCH NUMBER</span><span className="value" style={{fontSize: '1.4rem'}}>{report.batch}</span></div>
-                <div className="balance-item"><span className="label">STATUS</span><span className="value" style={{fontSize: '1.4rem', color: '#22c55e'}}>AUTHENTIC</span></div>
-                <div className="balance-item"><span className="label">MFG DATE</span><span className="value" style={{fontSize: '1.4rem'}}>{report.mfg}</span></div>
-                <div className="balance-item"><span className="label">EXPIRY</span><span className="value" style={{fontSize: '1.4rem', color: '#facc15'}}>{report.exp}</span></div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '26px' }}>
+                <div className="balance-item"><span className="label" style={{ color: 'var(--green-700)' }}>BATCH NUMBER</span><span className="value" style={{ fontSize: '1.35rem', color: 'var(--text-primary)' }}>{report.batch}</span></div>
+                <div className="balance-item"><span className="label" style={{ color: 'var(--green-700)' }}>STATUS</span><span className="value" style={{ fontSize: '1.35rem', color: 'var(--green-700)' }}>AUTHENTIC</span></div>
+                <div className="balance-item"><span className="label" style={{ color: 'var(--green-700)' }}>MFG DATE</span><span className="value" style={{ fontSize: '1.35rem', color: 'var(--text-primary)' }}>{report.mfg}</span></div>
+                <div className="balance-item"><span className="label" style={{ color: 'var(--green-700)' }}>EXPIRY</span><span className="value" style={{ fontSize: '1.35rem', color: '#b45309' }}>{report.exp}</span></div>
               </div>
-              <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.5)', padding: '25px', borderRadius: '20px', border: '1px solid #111' }}>
-                <p style={{ color: '#555', fontSize: '10px', fontWeight: 'bold' }}>CERTIFIED INGREDIENTS</p>
-                <p style={{ fontSize: '13px', color: '#ccc', lineHeight: '1.8' }}>{report.ingredients}</p>
-                <p style={{ marginTop: '10px', fontSize: '10px', color: '#444' }}>Origin: {report.origin}</p>
+              <div style={{ marginTop: '30px', background: 'var(--glass-strong)', padding: '22px', borderRadius: '16px', border: '1px solid var(--green-100)' }}>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.65rem', fontWeight: 800, letterSpacing: '1.2px', margin: '0 0 8px' }}>WHAT IS INSIDE</p>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', lineHeight: 1.7 }}>{report.ingredients}</p>
+                <p style={{ marginTop: '10px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Origin: {report.origin}</p>
               </div>
             </motion.div>
           )}

@@ -27,10 +27,10 @@ const qrCodeSchema = new mongoose.Schema(
       default: 10,
     },
 
-    // ✅ NEW: DIRECT BIRR REWARD FOR DATABASE
+    // Reward in Birr kept for reference (legacy) - points are the active reward
     birrReward: {
       type: Number,
-      default: 5, // e.g., 5 Birr per scan
+      default: 5,
     },
 
     expiresAt: {
@@ -43,7 +43,7 @@ const qrCodeSchema = new mongoose.Schema(
       default: true,
     },
 
-    // ✅ FOOD SAFETY & REGULATORY FIELDS (Locked behind x402)
+    // FOOD SAFETY & REGULATORY FIELDS (free to view)
     batchNumber: { type: String, required: true },
     mfgDate: { type: String, required: true },
     expDate: { type: String, required: true },

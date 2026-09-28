@@ -1,149 +1,123 @@
-🌍 T2T (Trash to Token)
-A Bitcoin-Secured Circular Economy Infrastructure for the World
-T2T transforms plastic waste into financial identity.
-By bridging physical recycling with blockchain technology, AI verification, and micro-finance, T2T creates a transparent, incentive-driven circular economy where:
+# T2T (Trash to Token)
 
-Every bottle becomes a digital asset. Every recycler builds a financial identity.
+Turn plastic bottles into T2T tokens, spend them in the shop and the lottery.
 
-🚨The Global Problems We Solve
-🌊 1. Plastic Waste Has No Financial Value
-Millions of plastic bottles end up in landfills, rivers, and oceans because waste collectors and consumers lack incentives.
+T2T turns plastic waste into digital tokens. Users collect points by checking bottle caps and recycling bottles, then turn those points into real T2T tokens.
 
-⚠ 2. Counterfeit Products Harm Consumers
-Fake beverages and medicines flood markets globally, with no easy authenticity verification system.
+**Every bottle earns points. Points become T2T tokens. Tokens buy real things.**
 
-🏦 3. 1.4+ Billion People Are Unbanked
-Billions lack access to savings, credit, and financial services.
+## How It Works
 
-♻ 4. Recycling Has No Reward Layer
-Consumers and informal waste workers receive little or no direct economic benefit for recycling.
+### 1. Earn Points
+- **Sip & Earn:** Type in the 8-digit Cap Code after drinking → points are added instantly.
+- **Smart Bin:** Recycle the bottle at an AI Smart Bin. The camera checks the bottle, then you enter the Body Code → double points.
 
-📊 5. Brands & Governments Lack Real Data
-No real-time visibility into:
+### 2. Turn Points Into T2T Tokens
+- 100 points = 1 T2T token.
+- Convert any time on the "My Wallet" page.
+- The backend mints real T2T tokens (ERC-20) on the **Sepolia test network** for every conversion.
+- You never need a crypto wallet — your tokens live safely in your T2T account.
 
-What gets recycled
-Who recycles it
-Environmental impact metrics
-✨ The T2T Solution
-The 7-Step Circular Value Protocol
-1️⃣ Corporate Provisioning (Factory Level)
-Manufacturer pays 1 STX license fee via x402 to activate T2T.
-System generates unique 8-digit Cap & Body codes for every bottle.
-Codes are laser-etched on cap and bottle body.
-Batch metadata (MFG date, expiry, ingredients) is cryptographically attached.
-Verified by authorized conformity assessment bodies.
-✅ Every bottle now has a digital twin secured by Bitcoin (via Stacks).
+### 3. Spend Your Tokens
+- **Shop:** Buy real products (Coca-Cola items, T-shirts, movie tickets) with T2T tokens. Pay a small 1 T2T entry fee for 2 hours of access.
+- **Lottery:** Buy tickets with T2T tokens for a chance to win a car, a house, or a motorbike. Pay a small 2 T2T entry fee for 2 hours of access.
 
-2️⃣ Safety Oracle (Consumer Protection Layer)
-Consumer enters Cap Code.
-Pays micro-fee (0.001 STX).
-Instantly unlocks verified product safety manifest:
-Manufacturing data
-Ingredients
-Authenticity proof
-✅ Stops counterfeit distribution. ✅ Builds product trust globally.
+### 4. Check Before You Drink (Free)
+- Type in any bottle code to see the official product info: batch, made date, expiry, ingredients.
+- This check is always **free** — it protects people from fake products.
 
-3️⃣ Loyalty Reward (Sip & Earn)
-After consumption:
+## Token Details
 
-User redeems Cap Code again.
-Backend instantly credits:
-Reward Points
-Internal Digital Currency (Birr equivalent / local stable value)
-Gas-free, instant credit via MongoDB ledger.
+| Item | Value |
+|---|---|
+| Name | Trash to Token |
+| Symbol | T2T |
+| Standard | ERC-20 |
+| Network | Sepolia (Ethereum testnet) |
+| Decimals | 18 |
+| Conversion | 100 points = 1 T2T |
+| Contract | `backend/contracts/T2TToken.sol` |
 
-✅ Consumption becomes financially rewarding.
+The contract has an owner (the backend treasury wallet). Only the owner can mint tokens — the backend mints automatically every time a user converts points. Token balances are also mirrored in MongoDB so the app stays fast; the blockchain record is the source of truth.
 
-4️⃣ AI Smart Bin (Proof of Recycling)
-At Smart Bin:
+## Setup
 
-User logs in with T2T-ID.
-Computer Vision verifies:
-PET plastic type
-Brand authenticity
-Physical bottle presence
-Only after AI validation can Body Code be entered.
+### 1. Environment variables (.env)
 
-Double reward is issued for verified physical recycling.
+```
+MONGO_URI=...
+JWT_TOKEN_SECRET=...
+MAIL_USER=...
+MAIL_PASS=...
 
-✅ Prevents fraud ✅ Ensures real-world recycling ✅ Generates verified environmental data
+# Sepolia token config (get test ETH from a faucet like sepoliafaucet.com)
+SEPOLIA_RPC_URL=https://rpc.sepolia.org
+SEPOLIA_PRIVATE_KEY=your_test_wallet_private_key
+# After deploying the contract once, add its address here:
+T2T_TOKEN_ADDRESS=
+```
 
-5️⃣ Premium Marketplace
-0.001 STX micro-fee to access marketplace.
-Users spend earned digital currency on:
-Consumer goods
-Event tickets
-Partner products
-Balance deducted instantly.
-✅ Circular spending ecosystem.
+### 2. Deploy the token (one time)
 
-6️⃣ Mega Lottery
-0.005 STX entry fee.
-Users purchase tickets using earned currency.
-Prizes may include:
-Car
-House
-Motorbike
-Each ticket burns tokens.
-🔥 Deflationary mechanism strengthens ecosystem.
+```bash
+# Wallet needs a little Sepolia ETH for gas
+node backend/scripts/deployToken.js
+```
 
-7️⃣ Liquidity Exit (Trash → Cash)
-Users convert digital balance into:
+Copy the printed address into `.env` as `T2T_TOKEN_ADDRESS=0x...`.
 
-Mobile money
-Bank transfer
-Crypto wallet
-Recycling becomes instant liquidity.
+### 3. Run
 
-🛠️ Technology Stack
-Frontend
-React 18 (Vite)
-Zustand
-Framer Motion
-React Router DOM
-Axios
-Lucide React
-Backend
-Node.js
-Express
-MongoDB + Mongoose
-JWT Authentication
-bcryptjs
-Blockchain & Payments
-Stacks (Bitcoin Layer 2)
-x402 Micropayment Protocol
-Creditcoin (Planned: Green Credit Scoring)
-AI & Hardware
-Computer Vision (Recycling Verification)
-IoT Smart Bin (Planned Global Deployment)
-🏗️ System Architecture
+```bash
+npm install
+npm run dev        # backend on :5000
+
+cd frontend
+npm install
+npm run dev        # frontend on :5173
+```
+
+## Technology Used
+
+**Frontend**
+- React 18 (Vite)
+- Zustand
+- Framer Motion
+- React Router DOM
+- Axios
+- Lucide React
+
+**Backend**
+- Node.js
+- Express
+- MongoDB + Mongoose
+- JWT Authentication
+- bcryptjs
+- ethers.js (Sepolia)
+- solc (compile the token contract)
+
+**Token**
+- Solidity ERC-20 (`backend/contracts/T2TToken.sol`)
+- Ethereum Sepolia testnet
+
+## System Architecture
+
+```
 ┌─────────────────┐        ┌─────────────────┐        ┌─────────────────┐
 │   React App     │  ───►  │   Express API   │  ───►  │    MongoDB      │
-│   (Frontend)    │        │   (Backend)     │        │   (Database)    │
+│   (Frontend)    │        │   (Backend)     │        │ (Balances/Users)│
 └─────────────────┘        └─────────────────┘        └─────────────────┘
-          │                          │                          │
-          ▼                          ▼                          ▼
-┌─────────────────┐        ┌─────────────────┐        ┌─────────────────┐
-│ Leather Wallet  │  ───►  │   Stacks Node   │  ───►  │   Creditcoin    │
-│ (x402 Payments) │        │ (Bitcoin Layer2)│        │ (Credit Scoring)│
-└─────────────────┘        └─────────────────┘        └─────────────────┘
-🌎 Why T2T Matters Globally
-T2T is not just a recycling app.
+                                     │
+                                     ▼
+                           ┌─────────────────┐
+                           │  T2T Token      │
+                           │  (Sepolia ERC-20)│
+                           └─────────────────┘
+```
 
-It is:
+## Points Flow
 
-A decentralized environmental data infrastructure
-A consumer protection system
-A micro-finance onboarding engine
-A Bitcoin-secured circular economy protocol
-A green credit scoring layer
-🧠 Long-Term Vision
-T2T builds the world’s first:
-
-Proof-of-Recycling Financial Identity System
-
-Where:
-
-Waste = Collateral
-Recycling = Credit history
-Plastic = Digital asset
+1. Bottle codes are created by the admin (cap code = 10 points, body code = 20 points).
+2. User scans codes → points added to their account.
+3. User converts points → T2T tokens (100:1) → backend mints on Sepolia.
+4. User spends tokens: shop items and lottery tickets.

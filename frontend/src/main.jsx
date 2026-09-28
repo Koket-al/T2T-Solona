@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 
-// ✅ VITAL FOR STACKS/BITCOIN CRYPTOGRAPHY
+// Browser Buffer polyfill (needed by some dependencies)
 import { Buffer } from 'buffer';
 window.Buffer = Buffer;
 

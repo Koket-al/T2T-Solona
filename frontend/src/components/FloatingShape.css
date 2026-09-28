@@ -1,20 +1,21 @@
 .floating-shape {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.2;
-  filter: blur(1.5rem);
+  opacity: 0.16;
+  filter: blur(3rem);
+  pointer-events: none;
 }
 
 .floating-shape.bg-green-500 {
-  background-color: var(--primary-green);
+  background-color: var(--green-500);
 }
 
 .floating-shape.bg-emerald-500 {
-  background-color: var(--secondary-green);
+  background-color: var(--green-600);
 }
 
 .floating-shape.bg-lime-500 {
-  background-color: #84cc16;
+  background-color: var(--gold);
 }
 
 .floating-shape.w-64 {

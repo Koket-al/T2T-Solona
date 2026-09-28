@@ -2,37 +2,38 @@
   max-width: 28rem;
   width: 100%;
   margin: auto;
+  padding: 24px;
 }
 
 .verification-card {
-  background: linear-gradient(to right, #0e0000, #dd0c0c);
-  backdrop-filter: blur(1.5rem);
-  border-radius: 1rem;
-  padding: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 2.4rem 2rem;
   width: 100%;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-lg);
 }
 
 .verification-title {
-  font-size: 1.875rem;
-  font-weight: 700;
+  font-size: 1.6rem;
+  font-weight: 800;
   text-align: center;
-  margin-bottom: 1.5rem;
-  background: #e6dfdf;
-  -webkit-background-clip: text;
-  color: transparent;
+  margin-bottom: 0.6rem;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
 }
 
 .verification-subtitle {
   text-align: center;
-  color: #d1d5db;
+  color: var(--text-secondary);
   margin-bottom: 1.5rem;
+  font-size: 0.92rem;
 }
 
 .verification-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .code-inputs {
@@ -44,43 +45,47 @@
 .code-input {
   width: 3rem;
   height: 3.2rem;
-  font-size: 1.5rem;
-  font-weight: bold;
+  font-size: 1.4rem;
+  font-weight: 700;
   text-align: center;
-  background-color: #e3e6eb;
-  color: rgb(8, 0, 0);
-  border: 2px solid #4b5563;
-  border-radius: 0.5rem;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
   transition: all 0.2s ease;
 }
 
 .code-input:focus {
-  border-color: #0a0101;
+  border-color: var(--green-500);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 0 3px rgba(18, 185, 129, 0.15);
+  background: var(--surface);
 }
 
 .input-error {
-  border-color: #ef4444 !important;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+  border-color: var(--red) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
 }
 
 .error-message {
-  color: #f87171;
+  color: #b91c1c;
   font-weight: 600;
   text-align: center;
+  font-size: 0.88rem;
 }
 
 .verify-button {
   width: 100%;
   border: none;
-  padding: 0.85rem;
-  border-radius: 0.5rem;
-  background: linear-gradient(to right, #f10707, #0f0101);
-  font-weight: bold;
+  padding: 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--green-600);
+  font-weight: 800;
   color: white;
   cursor: pointer;
+  font-size: 0.95rem;
   transition: 0.2s ease;
+  box-shadow: 0 4px 14px rgba(14, 159, 110, 0.25);
 }
 
 .verify-button:disabled {
@@ -89,42 +94,25 @@
 }
 
 .verify-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  background: linear-gradient(to right, #0e0000, #dd0c0c);
-}
-
-.button-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-
-.spinner {
-  width: 16px;
-  height: 16px;
-  border: 3px solid white;
-  border-top: 3px solid transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  background: var(--green-700);
+  transform: translateY(-1px);
 }
 
 .resend-text {
   text-align: center;
-  color: #d1d5db;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
 }
 
 .resend-link {
   background: none;
   border: none;
-  color: #dfe4e2;
+  color: var(--green-700);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
   margin-left: 4px;
+}
+
+.resend-link:hover {
+  text-decoration: underline;
 }

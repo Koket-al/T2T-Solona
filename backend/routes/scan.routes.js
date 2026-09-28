@@ -1,27 +1,18 @@
 import express from "express";
 import { verifyToken } from "../middleware/verifyToken.js";
-import { requireStacksPayment } from "../middleware/x402Gate.js";
 import { 
     scanQr, 
-    updateWallet, 
-    convertPointsToBirr, 
     checkProductSafety, 
-    unlockSafetyData, 
-    processWithdrawal 
+    convertPointsToTokens
 } from "../controllers/scan.controller.js";
 
 const router = express.Router();
 
-// Publicly free routes
+// Free routes (no payment of any kind)
 router.post("/scan", verifyToken, scanQr);
-router.post("/convert", verifyToken, convertPointsToBirr);
-
-// ✅ x402 Premium Safety Routes
 router.post("/safety-check", verifyToken, checkProductSafety);
-router.post("/unlock-safety", verifyToken, unlockSafetyData); // Verification route
 
-// Identity & Liquidity
-router.put("/update-wallet", verifyToken, updateWallet);
-router.post("/withdraw", verifyToken, processWithdrawal);
+// Convert points into T2T tokens (100 points = 1 T2T, minted on Sepolia)
+router.post("/convert", verifyToken, convertPointsToTokens);
 
 export default router;
