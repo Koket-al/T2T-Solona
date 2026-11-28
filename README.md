@@ -1,4 +1,4 @@
-# T2T (Trash to Token) — Solana Edition
+# T2T (Trash to Token) 
 
 Turn plastic bottles into T2T tokens, spend them in the shop and the lottery.
 
