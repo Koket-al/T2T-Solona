@@ -94,5 +94,16 @@ pub mod t2t_token {
     pub fn burn_tokens(ctx: Context<BurnTokens>, amount: u64) -> Result<()> {
         instructions::burn_tokens::handle_burn_tokens(ctx, amount)
     }
+
+    /// Attach Metaplex Token Metadata (name, symbol, uri) to the T2T SPL Mint
+    /// using the program-controlled mint_authority PDA.
+    pub fn create_token_metadata(
+        ctx: Context<CreateTokenMetadata>,
+        name: String,
+        symbol: String,
+        uri: String,
+    ) -> Result<()> {
+        instructions::create_token_metadata::handle_create_token_metadata(ctx, name, symbol, uri)
+    }
 }
 

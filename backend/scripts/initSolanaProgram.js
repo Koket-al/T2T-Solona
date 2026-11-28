@@ -15,6 +15,7 @@ import { Keypair } from "@solana/web3.js";
 import {
   POINTS_PER_TOKEN,
   ensureCampaignOnChain,
+  ensureTokenMetadataOnChain,
   getAdminKeypair,
   getDefaultCampaignCode,
   getProgramOverview,
@@ -70,6 +71,17 @@ async function main() {
   } else {
     console.log(`✅ Conversion pool initialized! Tx: ${poolRes.txSignature}`);
     if (poolRes.explorerUrl) console.log(`   Explorer: ${poolRes.explorerUrl}`);
+  }
+
+  const metaRes = await ensureTokenMetadataOnChain();
+  if (metaRes.alreadyExists) {
+    console.log(`✅ Token Metadata already exists (${metaRes.metadataPda})`);
+  } else if (metaRes.skipped) {
+    console.log(`ℹ️  Token Metadata skipped (${metaRes.reason})`);
+  } else {
+    console.log(`✅ Token Metadata created (T2T)! Tx: ${metaRes.txSignature}`);
+    console.log(`   Metadata PDA: ${metaRes.metadataPda}`);
+    if (metaRes.explorerUrl) console.log(`   Explorer: ${metaRes.explorerUrl}`);
   }
 
   const overview = await getProgramOverview();

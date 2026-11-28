@@ -7,6 +7,7 @@ import {
   Connection,
   Keypair,
   PublicKey,
+  SYSVAR_RENT_PUBKEY,
   SystemProgram,
 } from "@solana/web3.js";
 import {
@@ -30,7 +31,13 @@ export const POINTS_PER_TOKEN = 100;
 export const BASE_UNITS_PER_POINT = 10_000_000n; // 10^9 / 100
 export const BASE_UNITS_PER_TOKEN = 1_000_000_000n; // 10^9
 export const TOKEN_SYMBOL = "T2T";
-export const TOKEN_NAME = "Trash to Token (CODA)";
+export const TOKEN_NAME = "T2T";
+export const TOKEN_METADATA_URI =
+  process.env.T2T_METADATA_URI ||
+  "https://raw.githubusercontent.com/Koket-al/T2T-Solona/main/token-metadata.json";
+export const TOKEN_METADATA_PROGRAM_ID = new PublicKey(
+  "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"
+);
 
 export function getSolanaCluster() {
   const cluster = (process.env.SOLANA_CLUSTER || "devnet").toLowerCase();
@@ -96,6 +103,10 @@ export function deriveProgramAddresses() {
   const [mintAuthorityPda] = PublicKey.findProgramAddressSync([Buffer.from("mint_authority")], programId);
   const [mintPda] = PublicKey.findProgramAddressSync([Buffer.from("t2t_mint")], programId);
   const treasuryTokenAccount = getAssociatedTokenAddressSync(mintPda, configPda, true);
+  const [metadataPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("metadata"), TOKEN_METADATA_PROGRAM_ID.toBuffer(), mintPda.toBuffer()],
+    TOKEN_METADATA_PROGRAM_ID
+  );
 
   return {
     programId,
@@ -103,6 +114,7 @@ export function deriveProgramAddresses() {
     mintAuthorityPda,
     mintPda,
     treasuryTokenAccount,
+    metadataPda,
   };
 }
 
@@ -377,6 +389,67 @@ export async function initializeProgramOnChain() {
     mintAddress: mintPda.toBase58(),
     mintAuthorityPda: mintAuthorityPda.toBase58(),
     treasuryTokenAccount: treasuryTokenAccount.toBase58(),
+  };
+}
+
+export async function ensureTokenMetadataOnChain({
+  name = TOKEN_NAME,
+  symbol = TOKEN_SYMBOL,
+  uri = TOKEN_METADATA_URI,
+} = {}) {
+  const adminKp = getAdminKeypair();
+  if (!adminKp) {
+    throw new Error("Admin keypair is required to create token metadata.");
+  }
+  const connection = getConnection();
+  const { configPda, mintAuthorityPda, mintPda, metadataPda } = deriveProgramAddresses();
+
+  const existingMetadata = await connection.getAccountInfo(metadataPda, "confirmed");
+  if (existingMetadata) {
+    return {
+      alreadyExists: true,
+      txSignature: null,
+      metadataPda: metadataPda.toBase58(),
+      mintAddress: mintPda.toBase58(),
+    };
+  }
+
+  const metaplexProgramInfo = await connection.getAccountInfo(TOKEN_METADATA_PROGRAM_ID, "confirmed");
+  if (!metaplexProgramInfo) {
+    return {
+      alreadyExists: false,
+      skipped: true,
+      reason: "Metaplex Token Metadata program is not deployed on this cluster.",
+      metadataPda: metadataPda.toBase58(),
+      mintAddress: mintPda.toBase58(),
+    };
+  }
+
+  const program = getSignedProgram(adminKp);
+  const txSignature = await program.methods
+    .createTokenMetadata(name, symbol, uri)
+    .accounts({
+      admin: adminKp.publicKey,
+      config: configPda,
+      mint: mintPda,
+      mintAuthority: mintAuthorityPda,
+      metadata: metadataPda,
+      tokenMetadataProgram: TOKEN_METADATA_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+      rent: SYSVAR_RENT_PUBKEY,
+    })
+    .signers([adminKp])
+    .rpc();
+
+  await confirmSignature(txSignature);
+
+  return {
+    alreadyExists: false,
+    skipped: false,
+    txSignature,
+    explorerUrl: getExplorerTxUrl(txSignature),
+    metadataPda: metadataPda.toBase58(),
+    mintAddress: mintPda.toBase58(),
   };
 }
 
