@@ -86,7 +86,7 @@ export default function HomePage() {
     },
     {
       icon: Coins, color: "green", tag: "STEP 07", title: "Get T2T Tokens",
-      body: "Turn your points into T2T tokens — a real digital token on the Sepolia network. Then spend them in the shop or the lottery.",
+      body: "Turn your points into T2T (CODA) SPL tokens on Solana Devnet — directly in your Phantom wallet or T2T account.",
       quote: "Your points become real tokens. Any time.",
     },
   ];
@@ -187,7 +187,7 @@ export default function HomePage() {
 
               <div className="id-footer">
                 <Recycle size={16} />
-                <span>Real tokens on the Sepolia network</span>
+                <span>Verifiable SPL tokens on Solana Devnet</span>
               </div>
             </motion.div>
           </motion.div>
@@ -268,7 +268,7 @@ export default function HomePage() {
           <motion.div {...fadeUp} className="tech-box">
             <Coins className="text-btc" size={34} />
             <h4>Real digital tokens</h4>
-            <p>T2T tokens are real tokens on the Sepolia network. Your points always turn into tokens you can spend.</p>
+            <p>T2T (CODA) tokens are real SPL tokens on Solana Devnet. Your verified recycling always mints verifiable rewards.</p>
           </motion.div>
           <motion.div {...fadeUp} className="tech-box">
             <Smartphone className="text-blue" size={34} />

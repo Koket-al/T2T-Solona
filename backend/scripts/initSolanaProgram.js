@@ -1,7 +1,7 @@
 /**
  * SOLANA PROGRAM & CAMPAIGN INITIALIZER
  * -------------------------------------
- * Replaces the legacy Ethereum deployToken.js script.
+ * One-time / idempotent Solana deployment initialization script.
  *
  * Initializes on the active SOLANA_CLUSTER (localnet or devnet):
  *  1. ProgramConfig PDA, MintAuthority PDA, CODA/T2T SPL Mint PDA, and Treasury ATA

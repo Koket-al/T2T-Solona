@@ -21,6 +21,7 @@ import ShopManager from "./pages/ShopManager";
 import LotteryManager from "./pages/LotteryManager";
 import Inventory from "./pages/Inventory";
 import SmartBinAI from "./pages/SmartBinAI";
+import SolanaWalletProvider from "./components/SolanaWalletProvider";
 
 // --- PROTECTED ROUTE LOGIC (For Regular Users) ---
 const ProtectedRoute = ({ children }) => {
@@ -74,7 +75,8 @@ function App() {
   if (isCheckingAuth) return <LoadingSpinner />;
 
   return (
-    <Router>
+    <SolanaWalletProvider>
+      <Router>
       <div className="app-background">
         {/* Soft light-mode ambient shapes */}
         <FloatingShape color="bg-green-500" size="w-64" top="-5%" left="10%" delay={0} />
@@ -204,6 +206,7 @@ function App() {
         <Toaster position="top-center" reverseOrder={false} />
       </div>
     </Router>
+    </SolanaWalletProvider>
   );
 }
 

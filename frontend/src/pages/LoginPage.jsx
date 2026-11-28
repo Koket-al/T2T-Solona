@@ -96,7 +96,7 @@ const LoginPage = () => {
       </motion.div>
 
       <div className="bottom-compliance">
-        T2T TECHNOLOGIES · POWERED BY SEPOLIA BLOCKCHAIN
+        T2T TECHNOLOGIES · POWERED BY SOLANA DEVNET
       </div>
     </div>
   );

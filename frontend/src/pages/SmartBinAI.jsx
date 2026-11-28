@@ -29,6 +29,7 @@ const SmartBinAI = () => {
   const [bodyCode, setBodyCode] = useState("");
   const [t2tId, setT2tId] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [rewardInfo, setRewardInfo] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,8 +133,10 @@ const SmartBinAI = () => {
       const res = await api.post("/rewards/scan", {
         hash: bodyCode.toUpperCase(),
         recyclerId: t2tId.toUpperCase(),
-        isAiVerified: true
+        isAiVerified: true,
+        walletAddress: user?.walletAddress || undefined,
       });
+      setRewardInfo(res.data);
       toast.success(res.data.message);
       setStep(4);
     } catch (err) {
@@ -237,7 +240,18 @@ const SmartBinAI = () => {
                   <ShieldCheck size={48} style={{ color: 'white' }} />
                 </div>
                 <h2 style={{ color: 'var(--green-700)', fontWeight: 900, letterSpacing: '-1px', fontSize: '1.7rem' }}>Success!</h2>
-                <p style={{ color: 'var(--text-secondary)', lineHeight: 1.65, marginTop: '10px' }}>The bottle is confirmed. Your points have been updated. Turn them into T2T tokens in your wallet.</p>
+                <p style={{ color: 'var(--text-secondary)', lineHeight: 1.65, marginTop: '10px' }}>
+                  {rewardInfo?.mode === "solana"
+                    ? `Confirmed on Solana! +${rewardInfo.tokensMinted} T2T (CODA) SPL minted to your Phantom wallet.`
+                    : "The bottle is confirmed. Your points have been updated. Turn them into T2T tokens in your wallet."}
+                </p>
+                {rewardInfo?.explorerUrl && (
+                  <p style={{ marginTop: '8px' }}>
+                    <a href={rewardInfo.explorerUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--green-700)', fontWeight: 700, fontSize: '0.82rem' }}>
+                      Verify on Solana Explorer
+                    </a>
+                  </p>
+                )}
                 <Link to="/wallet" className="btn-primary-green" style={{ display: 'inline-flex', marginTop: '22px', textDecoration: 'none' }}>
                   <Recycle size={17} /> Go to my wallet
                 </Link>

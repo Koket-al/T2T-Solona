@@ -121,10 +121,23 @@ export const useAuthStore = create((set) => ({
     }
   },
 
-  // ---------------- 2. T2T TOKEN ECONOMY ----------------
+  // ---------------- 2. T2T TOKEN ECONOMY (SOLANA DEVNET) ----------------
 
-  // Convert collected points into T2T tokens (100 points = 1 T2T).
-  // Real tokens are minted on Sepolia by the backend.
+  setUserWallet: (walletAddress, walletVerifiedAt) => {
+    set((state) => {
+      if (!state.user) return {};
+      const updatedUser = {
+        ...state.user,
+        walletAddress: walletAddress || null,
+        walletVerifiedAt: walletVerifiedAt || null,
+      };
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      return { user: updatedUser };
+    });
+  },
+
+  // Convert collected points into T2T/CODA SPL tokens (100 points = 1 T2T).
+  // Minted on Solana Devnet by the Anchor program.
   convertPointsToTokens: async () => {
     set({ isLoading: true });
     try {
@@ -148,15 +161,20 @@ export const useAuthStore = create((set) => ({
 
   // ---------------- 3. BOTTLE CODE REDEMPTION ----------------
 
-  // Redeems a cap/body code and adds points to the user's balance
-  claimCode: async (hash) => {
+  // Redeems a cap/body code and credits points or mints SPL tokens to linked Phantom wallet
+  claimCode: async (hash, extra = {}) => {
     set({ isLoading: true });
     try {
-      const res = await api.post("/rewards/scan", { hash });
-      set((state) => ({
-        user: { ...state.user, points: state.user.points + res.data.pointsAdded },
-        isLoading: false
-      }));
+      const res = await api.post("/rewards/scan", { hash, ...extra });
+      set((state) => {
+        const nextPoints =
+          res.data.mode === "points"
+            ? (state.user?.points || 0) + (res.data.pointsAdded || 0)
+            : state.user?.points || 0;
+        const updatedUser = { ...state.user, points: nextPoints };
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        return { user: updatedUser, isLoading: false };
+      });
       return res.data;
     } catch (err) {
       set({ isLoading: false });
