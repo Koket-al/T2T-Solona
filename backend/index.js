@@ -42,13 +42,24 @@ const allowedOrigins = Array.from(
     ...splitOrigins(process.env.CLIENT_URL),
   ])
 );
+const allowedVercelOriginPatterns = [
+  /^https:\/\/frontend(?:-[a-z0-9-]+)?-koket-alemayehu-s-projects\.vercel\.app$/i,
+  /^https:\/\/t2t-solona(?:-[a-z0-9-]+)?\.vercel\.app$/i,
+];
+
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const clean = normalizeOrigin(origin);
+  if (allowedOrigins.includes(clean)) return true;
+  return allowedVercelOriginPatterns.some((pattern) => pattern.test(clean));
+}
 
 const corsOptions = {
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+    if (isOriginAllowed(origin)) {
       return callback(null, true);
     }
-    return callback(new Error("CORS policy: origin not allowed"));
+    return callback(null, false);
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
@@ -74,6 +85,14 @@ if (process.env.NODE_ENV === "production" && fs.existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath));
   app.get("/{*path}", (_req, res) => res.sendFile(frontendIndexPath));
 }
+
+app.use((err, _req, res, _next) => {
+  console.error("Unhandled server error:", err?.message || err);
+  res.status(err?.status || 500).json({
+    success: false,
+    message: err?.message || "Server error",
+  });
+});
 
 connectDB()
   .then(() => {

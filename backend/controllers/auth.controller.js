@@ -47,8 +47,8 @@ export const signup = async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
 
-    const userAlreadyExists = await User.findOne({ email: cleanEmail });
-    if (userAlreadyExists) {
+    const existingUser = await User.findOne({ email: cleanEmail });
+    if (existingUser && existingUser.isVerified) {
       return res
         .status(400)
         .json({ success: false, message: "User already exists" });
@@ -56,18 +56,40 @@ export const signup = async (req, res) => {
 
     const hashedPassword = await bcryptjs.hash(password, 10);
     const verificationToken = generateSecureCode(6);
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    let user = existingUser;
+    const isNewUser = !existingUser;
 
-    const user = new User({
-      email: cleanEmail,
-      password: hashedPassword,
-      name: cleanName,
-      verificationToken,
-      verificationTokenExpiresAt: Date.now() + 15 * 60 * 1000,
-      isVerified: false,
-    });
+    if (existingUser) {
+      existingUser.name = cleanName;
+      existingUser.password = hashedPassword;
+      existingUser.verificationToken = verificationToken;
+      existingUser.verificationTokenExpiresAt = expiresAt;
+      await existingUser.save();
+    } else {
+      user = new User({
+        email: cleanEmail,
+        password: hashedPassword,
+        name: cleanName,
+        verificationToken,
+        verificationTokenExpiresAt: expiresAt,
+        isVerified: false,
+      });
+      await user.save();
+    }
 
-    await user.save();
-    await sendVerificationEmail(user.email, verificationToken);
+    try {
+      await sendVerificationEmail(user.email, verificationToken);
+    } catch (mailErr) {
+      if (isNewUser) {
+        await User.deleteOne({ _id: user._id }).catch(() => {});
+      }
+      console.error("Signup email error:", mailErr?.message || mailErr);
+      return res.status(500).json({
+        success: false,
+        message: "Could not send verification email. Check the email address or try again in a moment.",
+      });
+    }
 
     res.status(201).json({
       success: true,

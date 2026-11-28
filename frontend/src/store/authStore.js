@@ -12,7 +12,19 @@ export const api = axios.create({
   baseURL: apiBaseUrl,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
+  timeout: 35000,
 });
+
+function extractErrorMessage(err, fallback) {
+  if (err?.response?.data?.message) return err.response.data.message;
+  if (err?.code === "ECONNABORTED" || /timeout/i.test(err?.message || "")) {
+    return "Server timed out or is waking up. Please try again in a few seconds.";
+  }
+  if (!err?.response) {
+    return "Cannot reach backend server (network or CORS issue).";
+  }
+  return `${fallback} (HTTP ${err.response.status})`;
+}
 
 // Automatically attach JWT token to every request
 api.interceptors.request.use((config) => {
@@ -47,7 +59,7 @@ export const useAuthStore = create((set) => ({
       set({ user: res.data.user, isAuthenticated: false, isLoading: false });
       return res.data;
     } catch (err) {
-      set({ error: err.response?.data?.message || "Signup failed", isLoading: false });
+      set({ error: extractErrorMessage(err, "Signup failed"), isLoading: false });
       throw err;
     }
   },
@@ -61,7 +73,7 @@ export const useAuthStore = create((set) => ({
       set({ user: res.data.user, isAuthenticated: true, isLoading: false });
       return res.data;
     } catch (err) {
-      set({ error: err.response?.data?.message || "Login failed", isLoading: false });
+      set({ error: extractErrorMessage(err, "Login failed"), isLoading: false });
       throw err;
     }
   },
@@ -76,7 +88,7 @@ export const useAuthStore = create((set) => ({
       set({ user: updatedUser, isAuthenticated: Boolean(res.data.token || localStorage.getItem("token")), isLoading: false, message: "Email verified!" });
       return res.data;
     } catch (err) {
-      set({ error: err.response?.data?.message || "Verification failed", isLoading: false });
+      set({ error: extractErrorMessage(err, "Verification failed"), isLoading: false });
       throw err;
     }
   },
