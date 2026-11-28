@@ -30,18 +30,20 @@ T2T turns plastic waste into digital tokens. Users collect points by checking bo
 
 | Item | Value |
 |---|---|
-| Name | Trash to Token |
+| Name | T2T |
 | Symbol | T2T |
-| Standard | SPL Token (`TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`) |
+| Standard | SPL Token (`TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA`) + Metaplex Token Metadata |
 | Network | Solana Devnet (Localnet for local tests) |
 | Decimals | 9 (Solana standard `u64`-safe precision) |
 | Conversion | 100 points = 1 T2T |
 | Anchor Program | `programs/t2t_token` (`5toVKikujs4gLWcsBKmci3qjUu7khKkhPsKsPHsyf9Wx`) |
 | Mint PDA | `7pxAgT1CVPr6kxU7Dvq4CYij7G9bBJPXyh9d1Q8sCjRg` |
 | Mint Authority | `FMGedBtJKTzkWzaMbSvPrdTMqXYxNjqENYCQqbkA25Qz` (PDA, no private key) |
+| Token Metadata PDA | `AFzJ8oJiUCwyk8gN9bfAoFheXftfficRgDphoEg1ibDV` |
 | Treasury ATA | `2ScEaYZcghtpyCX8hofizLUvBrpaWAExkcnf6Gz19j6o` |
 | Devnet Program Init Tx | `2wKHaMuMHUmiSjJxpQcCuzVxZNdwoN7FZLLHVSsuDUwVaUbewrBFq6vxkPBVQ2mDxk9ZXiNRBx6JaxyjM9hYV9jR` |
-| Devnet Pool Init Tx | `342ZEsgx8J2p3142aGTd2uwJXJZWykh2tgYrpikMDc4bTn3etdpuxUqs9EDD6QFBxjnBYDQXXMcCSxgQyXDyjdt` |
+| Devnet Pool Init Tx | `FdmHytR1wbLVzGis7RK73rYbg27mQ9chuJvkowknB1gUzkybwRQRbznqPJ8ZW2y5bkvCUJRk12sCxmygpERyqtP` |
+| Devnet Metadata Init Tx | `dpUFHg7CSx3aH6U5JRpuH1mFzQkjdkLEMSfs8gffUU886pnWUpmxogBGgQCpZzfLHUPxcUMvaYSHmXnmcDMFW26` |
 
 ## Setup
 
