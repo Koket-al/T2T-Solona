@@ -4,7 +4,7 @@
   "main": "backend/index.js",
   "scripts": {
     "start": "node backend/index.js",
-    "dev": "nodemon backend/index.js",
+    "dev": "if [ -x ./node_modules/.bin/nodemon ]; then exec ./node_modules/.bin/nodemon backend/index.js; else exec node backend/index.js; fi",
     "solana:init": "node backend/scripts/initSolanaProgram.js",
     "test:anchor": "anchor test --validator legacy",
     "test:backend": "node --test tests/backend_solana.test.mjs"

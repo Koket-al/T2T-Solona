@@ -33,15 +33,14 @@ app.use(sanitizeInput);
 app.use(globalLimiter);
 
 const normalizeOrigin = (url) => (url ? String(url).trim().replace(/\/+$/, "") : null);
+const splitOrigins = (val) => (val ? String(val).split(",").map(normalizeOrigin).filter(Boolean) : []);
 const allowedOrigins = Array.from(
-  new Set(
-    [
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      normalizeOrigin(process.env.FRONTEND_URL),
-      normalizeOrigin(process.env.CLIENT_URL),
-    ].filter(Boolean)
-  )
+  new Set([
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...splitOrigins(process.env.FRONTEND_URL),
+    ...splitOrigins(process.env.CLIENT_URL),
+  ])
 );
 
 const corsOptions = {
