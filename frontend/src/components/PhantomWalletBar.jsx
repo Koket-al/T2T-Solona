@@ -240,7 +240,7 @@ const PhantomWalletBar = ({ refreshTrigger = 0, mintAddress = null, onWalletLink
             </div>
           ) : (
             <p style={{ margin: "4px 0 0", fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-              Connect Phantom on Solana {SOLANA_CLUSTER} to receive T2T (CODA) SPL rewards directly when scanning QR codes.
+              Connect Phantom on Solana {SOLANA_CLUSTER} to receive T2T SPL tokens when you convert your points.
               {user?.walletAddress ? ` (Previously linked: ${shortenAddress(user.walletAddress)})` : ""}
             </p>
           )}

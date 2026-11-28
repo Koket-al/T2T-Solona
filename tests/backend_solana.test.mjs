@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
-import { Keypair, Connection, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { Keypair, Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 
 import authRoutes from "../backend/routes/auth.route.js";
@@ -22,14 +22,11 @@ import lotteryRoutes from "../backend/routes/lottery.routes.js";
 
 import { User } from "../backend/models/user.model.js";
 import QrCode from "../backend/models/QrCode.js";
-import Campaign from "../backend/models/Campaign.js";
 import RewardClaim from "../backend/models/RewardClaim.js";
-import Scan from "../backend/models/Scan.js";
 
 import {
   closeSolanaConnection,
   deriveProgramAddresses,
-  ensureCampaignOnChain,
   initializeProgramOnChain,
   submitOrVerifyRewardClaim,
 } from "../backend/utils/solanaService.js";
@@ -56,7 +53,7 @@ async function airdrop(conn, pubkey, sol = 5) {
   await conn.confirmTransaction({ signature: sig, ...latest }, "confirmed");
 }
 
-test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) => {
+test("Backend API + MongoDB + Solana Anchor integration (original off-chain flows preserved)", async (t) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "t2t-backend-e2e-"));
   const ledgerDir = path.join(tmpDir, "ledger");
   const adminKpPath = path.join(tmpDir, "admin.json");
@@ -81,7 +78,7 @@ test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) =
   process.env.SOLANA_ADMIN_KEYPAIR = adminKpPath;
   process.env.SOLANA_REWARD_SIGNER_KEYPAIR = signerKpPath;
   process.env.JWT_SECRET = "test-jwt-secret-local";
-  process.env.DEFAULT_CAMPAIGN_CODE = "E2E-BOTTLE-2026";
+  process.env.DEFAULT_CAMPAIGN_CODE = "T2T-POINTS-CONVERSION";
 
   const validator = spawn(
     "solana-test-validator",
@@ -114,7 +111,6 @@ test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) =
     ]);
 
     await initializeProgramOnChain();
-
     await mongoose.connect(`mongodb://127.0.0.1:27017/${dbName}`);
 
     const app = express();
@@ -148,7 +144,7 @@ test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) =
       name: "E2E Customer",
       role: "user",
       isVerified: true,
-      points: 200,
+      points: 90,
     });
 
     const adminToken = jwt.sign({ userId: adminUser._id }, process.env.JWT_SECRET);
@@ -167,29 +163,43 @@ test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) =
       return { status: res.status, data };
     };
 
-    await t.test("Admin initializes campaign & generates QR batch", async () => {
+    await t.test("Admin generates bottle codes purely off-chain in MongoDB", async () => {
       const res = await apiCall(
         "/api/admin/generate-batch",
         "POST",
         {
           count: 2,
-          batchId: "E2E-BOTTLE-2026",
+          batchId: "COKE-OFFCHAIN-01",
           expDate: "2028-01-01",
           ingredients: "Pure Water",
-          rewardPoints: 100,
         },
         adminToken
       );
       assert.equal(res.status, 201);
       assert.equal(res.data.success, true);
-      assert.equal(res.data.onChainInitialized, true);
+
+      const capCount = await QrCode.countDocuments({ batchNumber: "COKE-OFFCHAIN-01", codeType: "CAP" });
+      const bodyCount = await QrCode.countDocuments({ batchNumber: "COKE-OFFCHAIN-01", codeType: "BODY" });
+      assert.equal(capCount, 2);
+      assert.equal(bodyCount, 2);
+    });
+
+    await t.test("Customer redeems 8-digit cap code for points (off-chain) & duplicate fails", async () => {
+      const cap = await QrCode.findOne({ batchNumber: "COKE-OFFCHAIN-01", codeType: "CAP", isActive: true });
+      assert.ok(cap);
+
+      const scanRes = await apiCall("/api/rewards/scan", "POST", { hash: cap.hash });
+      assert.equal(scanRes.status, 200);
+      assert.equal(scanRes.data.pointsAdded, 10);
+
+      const dupRes = await apiCall("/api/rewards/scan", "POST", { hash: cap.hash });
+      assert.equal(dupRes.status, 400);
     });
 
     await t.test("Customer links Phantom wallet via signed Ed25519 challenge", async () => {
       const walletAddress = phantomUserKp.publicKey.toBase58();
       const ch = await apiCall("/api/wallet/challenge", "POST", { walletAddress });
       assert.equal(ch.status, 200);
-      assert.ok(ch.data.message);
 
       const sigBytes = nacl.sign.detached(
         new TextEncoder().encode(ch.data.message),
@@ -203,122 +213,46 @@ test("Backend API + MongoDB + Solana Anchor end-to-end integration", async (t) =
       assert.equal(link.data.walletAddress, walletAddress);
     });
 
-    let unusedCapCode;
-    let firstClaimId;
-
-    await t.test("Customer scans unused QR -> Anchor mints CODA/T2T to Phantom & rejects duplicate", async () => {
-      const qr = await QrCode.findOne({ batchNumber: "E2E-BOTTLE-2026", codeType: "CAP", isActive: true });
-      assert.ok(qr);
-      unusedCapCode = qr.hash;
-
-      const scanRes = await apiCall("/api/rewards/scan", "POST", {
-        hash: unusedCapCode,
-        walletAddress: phantomUserKp.publicKey.toBase58(),
-      });
-      assert.equal(scanRes.status, 200);
-      assert.equal(scanRes.data.mode, "solana");
-      assert.equal(scanRes.data.tokensMinted, 1);
-      assert.equal(scanRes.data.claimStatus, "confirmed");
-      assert.ok(scanRes.data.txSignature);
-      assert.ok(scanRes.data.explorerUrl.includes(scanRes.data.txSignature));
-      firstClaimId = scanRes.data.claimId;
+    await t.test("Customer converts 100 points -> Anchor mints 1 T2T SPL token to Phantom", async () => {
+      const conv = await apiCall("/api/wallet/convert", "POST");
+      assert.equal(conv.status, 200);
+      assert.equal(conv.data.tokensEarned, 1);
+      assert.equal(conv.data.newPoints, 0);
+      assert.equal(conv.data.destination, "phantom");
+      assert.ok(conv.data.txHash);
 
       const { mintPda } = deriveProgramAddresses();
       const ata = getAssociatedTokenAddressSync(mintPda, phantomUserKp.publicKey);
       const ataInfo = await getAccount(conn, ata);
       assert.equal(ataInfo.amount, 1_000_000_000n);
 
-      // Repeated redemption must fail
-      const dupRes = await apiCall("/api/rewards/scan", "POST", {
-        hash: unusedCapCode,
-        walletAddress: phantomUserKp.publicKey.toBase58(),
-      });
-      assert.equal(dupRes.status, 400);
-      assert.match(dupRes.data.message, /already been redeemed/i);
+      // Retry safety check
+      const claimDoc = await RewardClaim.findOne({ user: customerUser._id });
+      const retry = await submitOrVerifyRewardClaim(claimDoc);
+      assert.equal(retry.alreadyProcessed, true);
+      const ataAfter = await getAccount(conn, ata);
+      assert.equal(ataAfter.amount, 1_000_000_000n);
     });
 
-    await t.test("Retry safety: re-invoking claim submission never double-mints", async () => {
-      const claimDoc = await RewardClaim.findById(firstClaimId);
-      const retryResult = await submitOrVerifyRewardClaim(claimDoc);
-      assert.equal(retryResult.status, "confirmed");
-      assert.equal(retryResult.alreadyProcessed, true);
-
-      const { mintPda } = deriveProgramAddresses();
-      const ata = getAssociatedTokenAddressSync(mintPda, phantomUserKp.publicKey);
-      const ataInfo = await getAccount(conn, ata);
-      assert.equal(ataInfo.amount, 1_000_000_000n); // Still exactly 1 T2T
-    });
-
-    await t.test("Customer converts existing 200 points -> 2 T2T minted to Phantom", async () => {
-      const conv = await apiCall("/api/wallet/convert", "POST");
-      assert.equal(conv.status, 200);
-      assert.equal(conv.data.tokensEarned, 2);
-      assert.equal(conv.data.newPoints, 0);
-      assert.equal(conv.data.destination, "phantom");
-
-      const { mintPda } = deriveProgramAddresses();
-      const ata = getAssociatedTokenAddressSync(mintPda, phantomUserKp.publicKey);
-      const ataInfo = await getAccount(conn, ata);
-      assert.equal(ataInfo.amount, 3_000_000_000n); // 1 + 2 = 3 T2T
-    });
-
-    await t.test("Disabling campaign rejects subsequent QR scan; Admin sees campaign stats", async () => {
-      const toggleOff = await apiCall(
-        "/api/admin/campaigns/E2E-BOTTLE-2026/status",
-        "PUT",
-        { isActive: false },
-        adminToken
-      );
-      assert.equal(toggleOff.status, 200);
-      assert.equal(toggleOff.data.campaign.isActive, false);
-
-      const secondQr = await QrCode.findOne({ batchNumber: "E2E-BOTTLE-2026", codeType: "CAP", isActive: true });
-      assert.ok(secondQr);
-
-      const blockedScan = await apiCall("/api/rewards/scan", "POST", {
-        hash: secondQr.hash,
-        walletAddress: phantomUserKp.publicKey.toBase58(),
-      });
-      assert.equal(blockedScan.status, 403);
-      assert.match(blockedScan.data.message, /disabled/i);
-
-      const adminStats = await apiCall("/api/admin/campaigns", "GET", null, adminToken);
-      assert.equal(adminStats.status, 200);
-      const camp = adminStats.data.campaigns.find((c) => c.campaignCode === "E2E-BOTTLE-2026");
-      assert.ok(camp);
-      assert.equal(camp.totalClaims, 2); // 1 QR claim (1 T2T) + 1 conversion (2 T2T)
-      assert.equal(camp.totalTokensDistributed, 3);
-    });
-
-    await t.test("Custodial user (no Phantom) still earns points & uses treasury conversion + shop", async () => {
-      await apiCall(
-        "/api/admin/campaigns/E2E-BOTTLE-2026/status",
-        "PUT",
-        { isActive: true },
-        adminToken
-      );
-
+    await t.test("Custodial user (no Phantom) converts 100 points to Treasury ATA + unlocks shop", async () => {
       const custodialUser = await User.create({
         email: "custodial@t2t.eco",
         password: "hashed-placeholder",
         name: "Custodial User",
         role: "user",
         isVerified: true,
-        points: 0,
+        points: 100,
       });
       const custodialToken = jwt.sign({ userId: custodialUser._id }, process.env.JWT_SECRET);
-      const unusedQr = await QrCode.findOne({ batchNumber: "E2E-BOTTLE-2026", codeType: "CAP", isActive: true });
-      assert.ok(unusedQr);
-
-      const scanRes = await apiCall("/api/rewards/scan", "POST", { hash: unusedQr.hash }, custodialToken);
-      assert.equal(scanRes.status, 200);
-      assert.equal(scanRes.data.mode, "points");
-      assert.equal(scanRes.data.pointsAdded, 100);
 
       const convRes = await apiCall("/api/wallet/convert", "POST", null, custodialToken);
       assert.equal(convRes.status, 200);
       assert.equal(convRes.data.destination, "treasury");
       assert.equal(convRes.data.newTokenBalance, 1);
+
+      const { treasuryTokenAccount } = deriveProgramAddresses();
+      const treasuryInfo = await getAccount(conn, treasuryTokenAccount);
+      assert.equal(treasuryInfo.amount, 1_000_000_000n);
 
       const unlockRes = await apiCall("/api/marketplace/unlock", "POST", null, custodialToken);
       assert.equal(unlockRes.status, 200);

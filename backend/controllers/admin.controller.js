@@ -4,23 +4,15 @@ import MarketplaceItem from "../models/MarketplaceItem.js";
 import Order from "../models/Order.js";
 import LotteryPrize from "../models/LotteryPrize.js";
 import LotteryTicket from "../models/LotteryTicket.js";
-import Campaign from "../models/Campaign.js";
-import RewardClaim from "../models/RewardClaim.js";
 import crypto from "crypto";
-import {
-  POINTS_PER_TOKEN,
-  deriveCampaignPda,
-  ensureCampaignOnChain,
-  fetchCampaignOnChain,
-  getExplorerAddressUrl,
-  getProgramOverview,
-  setCampaignStatusOnChain,
-} from "../utils/solanaService.js";
 
 /* ══════════════════════════════════════════════════════
    IMAGE VALIDATION (uploaded images stored in the DB)
+   Admins upload a file in the dashboard; it is compressed in
+   the browser and stored inside the product/prize document as
+   a base64 data URI. Legacy http(s) links are still accepted.
    ══════════════════════════════════════════════════════ */
-const MAX_IMAGE_CHARS = 700000;
+const MAX_IMAGE_CHARS = 700000; // ~500KB binary after base64
 const DATA_URI_PATTERN = /^data:image\/(png|jpe?g|webp|gif);base64,/;
 
 const validateImageInput = (value) => {
@@ -30,118 +22,58 @@ const validateImageInput = (value) => {
     if (value.length > MAX_IMAGE_CHARS) return "Image is too large (max ~500KB after compression).";
     return null;
   }
-  if (value.startsWith("http://") || value.startsWith("https://")) return null;
+  if (value.startsWith("http://") || value.startsWith("https://")) return null; // legacy links still work
   return "Image must be an uploaded file or a valid URL.";
 };
 
 /* ══════════════════════════════════════════════════════
-   1. BATCH FACTORY + SOLANA CAMPAIGN REGISTRATION
+   1. BATCH FACTORY (existing)
    ══════════════════════════════════════════════════════ */
 
 export const generateBatch = async (req, res) => {
-  try {
-    const { count, batchId, expDate, ingredients, rewardPoints } = req.body;
-    const campaignCode = String(batchId || "").trim().toUpperCase();
-    const parsedCount = parseInt(count, 10);
-
-    if (!campaignCode || !Number.isFinite(parsedCount) || parsedCount <= 0 || !expDate || !ingredients) {
-      return res.status(400).json({ message: "Valid batch ID, bottle count, expiry date, and ingredients are required." });
-    }
-
-    const capPoints = Number(rewardPoints) > 0 ? Math.round(Number(rewardPoints)) : 10;
-    const bodyPoints = Number(rewardPoints) > 0 ? Math.round(Number(rewardPoints)) * 2 : 20;
-
-    // Register / sync corresponding Campaign in MongoDB & on Solana
-    const derived = deriveCampaignPda(campaignCode);
-    let campaignDoc = await Campaign.findOne({ campaignCode });
-    if (!campaignDoc) {
-      campaignDoc = await Campaign.create({
-        campaignCode,
-        campaignIdHex: derived.campaignIdHex,
-        campaignPda: derived.campaignPda.toBase58(),
-        name: campaignCode.slice(0, 64),
-        description: `Bottle recycling batch ${campaignCode}`,
-        createdBy: req.userId,
-        rewardPoints: capPoints,
-        isActive: true,
-      });
-    }
-
-    let onChainResult = null;
     try {
-      onChainResult = await ensureCampaignOnChain({
-        campaignCode,
-        name: campaignDoc.name,
-        defaultRewardPoints: capPoints,
-        maxTotalTokens: campaignDoc.maxTotalTokens || 0,
-      });
-      campaignDoc.onChainInitialized = true;
-      if (onChainResult.txSignature) {
-        campaignDoc.initTxSignature = onChainResult.txSignature;
+      const { count, batchId, expDate, ingredients } = req.body;
+
+      const codes = [];
+      const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+      for (let i = 0; i < parseInt(count); i++) {
+        // --- CAP Hash (Consumer loyalty) ---
+        let capHash = "";
+        const randomCap = crypto.randomBytes(8);
+        for (let j = 0; j < 8; j++) { capHash += charset[randomCap[j] % charset.length]; }
+
+        // --- BODY Hash (AI Recycling) ---
+        let bodyHash = "";
+        const randomBody = crypto.randomBytes(8);
+        for (let j = 0; j < 8; j++) { bodyHash += charset[randomBody[j] % charset.length]; }
+
+        codes.push({
+          hash: capHash, rewardPoints: 10, isActive: true, expiresAt: new Date(expDate),
+          batchNumber: batchId, mfgDate: new Date().toISOString().split('T')[0],
+          expDate, ingredients, isConformityApproved: true,
+          codeType: "CAP"
+        });
+
+        codes.push({
+            hash: bodyHash, rewardPoints: 20, isActive: true, expiresAt: new Date(expDate),
+            batchNumber: batchId, mfgDate: new Date().toISOString().split('T')[0],
+            expDate, ingredients, isConformityApproved: true,
+            codeType: "BODY"
+        });
       }
-      await campaignDoc.save();
-    } catch (chainErr) {
-      console.warn("⚠️ On-chain campaign init deferred:", chainErr.message);
+
+      await QrCode.insertMany(codes);
+
+      res.status(201).json({
+        success: true,
+        message: `Done! ${count} bottle code pairs (${count * 2} codes total) have been created.`,
+      });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Could not create the bottle codes" });
     }
-
-    const codes = [];
-    const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-    for (let i = 0; i < parsedCount; i++) {
-      let capHash = "";
-      const randomCap = crypto.randomBytes(8);
-      for (let j = 0; j < 8; j++) {
-        capHash += charset[randomCap[j] % charset.length];
-      }
-
-      let bodyHash = "";
-      const randomBody = crypto.randomBytes(8);
-      for (let j = 0; j < 8; j++) {
-        bodyHash += charset[randomBody[j] % charset.length];
-      }
-
-      codes.push({
-        hash: capHash,
-        rewardPoints: capPoints,
-        isActive: true,
-        expiresAt: new Date(expDate),
-        batchNumber: campaignCode,
-        mfgDate: new Date().toISOString().split("T")[0],
-        expDate,
-        ingredients,
-        isConformityApproved: true,
-        codeType: "CAP",
-        companyId: req.userId,
-      });
-
-      codes.push({
-        hash: bodyHash,
-        rewardPoints: bodyPoints,
-        isActive: true,
-        expiresAt: new Date(expDate),
-        batchNumber: campaignCode,
-        mfgDate: new Date().toISOString().split("T")[0],
-        expDate,
-        ingredients,
-        isConformityApproved: true,
-        codeType: "BODY",
-        companyId: req.userId,
-      });
-    }
-
-    await QrCode.insertMany(codes);
-
-    res.status(201).json({
-      success: true,
-      campaign: campaignDoc,
-      onChainInitialized: campaignDoc.onChainInitialized,
-      initTxSignature: onChainResult?.txSignature || null,
-      message: `Done! ${parsedCount} bottle code pairs (${parsedCount * 2} codes total) have been created for campaign ${campaignCode}.`,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Could not create the bottle codes" });
-  }
 };
 
 export const getBatchHistory = async (req, res) => {
@@ -151,13 +83,12 @@ export const getBatchHistory = async (req, res) => {
         $group: {
           _id: "$batchNumber",
           totalUnits: { $sum: 1 },
-          activeUnits: { $sum: { $cond: ["$isActive", 1, 0] } },
           mfgDate: { $first: "$mfgDate" },
           expDate: { $first: "$expDate" },
-          createdAt: { $first: "$createdAt" },
-        },
+          createdAt: { $first: "$createdAt" }
+        }
       },
-      { $sort: { createdAt: -1 } },
+      { $sort: { createdAt: -1 } }
     ]);
     res.status(200).json({ success: true, batches });
   } catch (error) {
@@ -168,150 +99,19 @@ export const getBatchHistory = async (req, res) => {
 export const exportBatch = async (req, res) => {
   try {
     const { batchId } = req.params;
-    const codes = await QrCode.find({ batchNumber: batchId }).select("hash codeType isActive rewardPoints -_id");
+    const codes = await QrCode.find({ batchNumber: batchId }).select("hash codeType -_id");
 
-    const codeList = codes
-      .map((c) => `[${c.codeType}] ${c.hash} (${c.rewardPoints} pts, ${c.isActive ? "UNUSED" : "REDEEMED"})`)
-      .join("\n");
+    const codeList = codes.map(c => `[${c.codeType}] ${c.hash}`).join("\n");
 
-    res.status(200).json({ success: true, codeList, codes });
+    res.status(200).json({ success: true, codeList });
   } catch (error) {
     res.status(500).json({ message: "Export Failed" });
   }
 };
 
 export const unlockAdminPanel = async (req, res) => {
-  res.status(200).json({ success: true, message: "Admin tools are ready." });
-};
-
-/* ══════════════════════════════════════════════════════
-   1b. SOLANA CAMPAIGN MANAGEMENT & ACTIVITY
-   ══════════════════════════════════════════════════════ */
-
-export const getCampaignsAdmin = async (req, res) => {
-  try {
-    const [campaigns, recentClaims, programOverview] = await Promise.all([
-      Campaign.find().sort({ createdAt: -1 }),
-      RewardClaim.find().sort({ createdAt: -1 }).limit(20).populate("user", "name email recyclerId"),
-      getProgramOverview(),
-    ]);
-
-    const detailed = await Promise.all(
-      campaigns.map(async (c) => {
-        const [totalCodes, redeemedCodes, onChain] = await Promise.all([
-          QrCode.countDocuments({ batchNumber: c.campaignCode }),
-          QrCode.countDocuments({ batchNumber: c.campaignCode, isActive: false }),
-          fetchCampaignOnChain(c.campaignCode),
-        ]);
-        return {
-          ...c.toObject(),
-          totalCodes,
-          redeemedCodes,
-          availableCodes: totalCodes - redeemedCodes,
-          explorerUrl: getExplorerAddressUrl(c.campaignPda),
-          onChain,
-        };
-      })
-    );
-
-    res.status(200).json({
-      success: true,
-      campaigns: detailed,
-      recentClaims,
-      solana: programOverview,
-    });
-  } catch (error) {
-    console.error("getCampaignsAdmin error:", error);
-    res.status(500).json({ message: "Failed to load Solana campaigns" });
-  }
-};
-
-export const createCampaignAdmin = async (req, res) => {
-  try {
-    const { campaignCode, name, description, companyName, rewardPoints, maxTotalTokens } = req.body;
-    const normalizedCode = String(campaignCode || "").trim().toUpperCase();
-    if (!normalizedCode || !name) {
-      return res.status(400).json({ message: "Campaign code and name are required." });
-    }
-
-    const exists = await Campaign.findOne({ campaignCode: normalizedCode });
-    if (exists) {
-      return res.status(409).json({ message: `Campaign "${normalizedCode}" already exists.` });
-    }
-
-    const pts = Number(rewardPoints) > 0 ? Math.round(Number(rewardPoints)) : POINTS_PER_TOKEN;
-    const cap = Math.max(0, Number(maxTotalTokens) || 0);
-    const derived = deriveCampaignPda(normalizedCode);
-
-    const onChainResult = await ensureCampaignOnChain({
-      campaignCode: normalizedCode,
-      name: name.trim(),
-      defaultRewardPoints: pts,
-      maxTotalTokens: cap,
-    });
-
-    const campaign = await Campaign.create({
-      campaignCode: normalizedCode,
-      campaignIdHex: derived.campaignIdHex,
-      campaignPda: derived.campaignPda.toBase58(),
-      name: name.trim().slice(0, 64),
-      description: (description || "").trim(),
-      companyName: (companyName || "T2T Technologies").trim(),
-      createdBy: req.userId,
-      rewardPoints: pts,
-      maxTotalTokens: cap,
-      isActive: true,
-      onChainInitialized: true,
-      initTxSignature: onChainResult.txSignature,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: `Campaign "${campaign.name}" initialized on Solana.`,
-      campaign,
-      txSignature: onChainResult.txSignature,
-      explorerUrl: onChainResult.explorerUrl || getExplorerAddressUrl(campaign.campaignPda),
-    });
-  } catch (error) {
-    console.error("createCampaignAdmin error:", error);
-    res.status(500).json({ message: error.message || "Failed to initialize campaign" });
-  }
-};
-
-export const toggleCampaignStatusAdmin = async (req, res) => {
-  try {
-    const { campaignCode } = req.params;
-    const { isActive } = req.body;
-    const normalizedCode = String(campaignCode).trim().toUpperCase();
-
-    const campaign = await Campaign.findOne({ campaignCode: normalizedCode });
-    if (!campaign) {
-      return res.status(404).json({ message: "Campaign not found." });
-    }
-
-    const nextState = typeof isActive === "boolean" ? isActive : !campaign.isActive;
-    let onChainResult = null;
-    if (campaign.onChainInitialized) {
-      onChainResult = await setCampaignStatusOnChain({
-        campaignCode: normalizedCode,
-        isActive: nextState,
-      });
-    }
-
-    campaign.isActive = nextState;
-    await campaign.save();
-
-    res.status(200).json({
-      success: true,
-      message: `Campaign "${campaign.name}" is now ${nextState ? "active" : "disabled"}.`,
-      campaign,
-      txSignature: onChainResult?.txSignature || null,
-      explorerUrl: onChainResult?.explorerUrl || null,
-    });
-  } catch (error) {
-    console.error("toggleCampaignStatusAdmin error:", error);
-    res.status(500).json({ message: error.message || "Failed to update campaign status" });
-  }
+    // The license paywall was removed. Admins are checked by role only.
+    res.status(200).json({ success: true, message: "Admin tools are ready." });
 };
 
 /* ══════════════════════════════════════════════════════
@@ -360,9 +160,16 @@ export const updateShopItem = async (req, res) => {
     const item = await MarketplaceItem.findById(id);
     if (!item) return res.status(404).json({ message: "Product not found" });
 
+    /*
+     * LOCK RULE: once a product is sold out (stock === 0) or has at least
+     * one purchase (soldCount > 0), its trade details are frozen.
+     * Admins may only HIDE or SHOW it — no editing of name, price,
+     * image or stock. This protects sales history integrity.
+     */
     const isLocked = item.stock === 0 || item.soldCount > 0;
     const touchesDetails =
-      name !== undefined || price !== undefined || image !== undefined || stock !== undefined;
+      name !== undefined || price !== undefined ||
+      image !== undefined || stock !== undefined;
 
     if (isLocked && touchesDetails) {
       return res.status(403).json({
@@ -402,14 +209,18 @@ export const deleteShopItem = async (req, res) => {
     const item = await MarketplaceItem.findByIdAndDelete(id);
     if (!item) return res.status(404).json({ message: "Product not found" });
 
+    /*
+     * Deleting a product never touches past purchases: each Order keeps a
+     * full snapshot (name, image, price, pickup info), so buyers still see
+     * what they bought on their dashboard.
+     */
     const keptOrders = await Order.countDocuments({ item: id });
 
     res.status(200).json({
       success: true,
-      message:
-        keptOrders > 0
-          ? `Product "${item.name}" removed. ${keptOrders} past purchase${keptOrders === 1 ? "" : "s"} kept on buyers' dashboards.`
-          : `Product "${item.name}" removed.`,
+      message: keptOrders > 0
+        ? `Product "${item.name}" removed. ${keptOrders} past purchase${keptOrders === 1 ? "" : "s"} kept on buyers' dashboards.`
+        : `Product "${item.name}" removed.`,
     });
   } catch (error) {
     res.status(500).json({ message: "Failed to delete product" });
@@ -422,7 +233,9 @@ export const deleteShopItem = async (req, res) => {
 
 export const getShopOrdersAdmin = async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 }).populate("buyer", "username email");
+    const orders = await Order.find()
+      .sort({ createdAt: -1 })
+      .populate("buyer", "username email");
     res.status(200).json({ success: true, orders });
   } catch (error) {
     console.error("getShopOrdersAdmin error:", error);
@@ -430,6 +243,12 @@ export const getShopOrdersAdmin = async (req, res) => {
   }
 };
 
+/*
+ * Admin moves an order through the fulfilment flow:
+ *  - delivery orders: preparing -> delivering ("the delivery service happens")
+ *  - pickup orders stay "ready" at the store until the buyer collects.
+ *  Both types can be marked completed (handed over) or cancelled.
+ */
 export const updateShopOrderStatusAdmin = async (req, res) => {
   try {
     const { id } = req.params;
@@ -526,56 +345,36 @@ export const deleteLotteryPrize = async (req, res) => {
 };
 
 /* ══════════════════════════════════════════════════════
-   4. INVENTORY & SOLANA ECOSYSTEM STATS (live)
+   4. INVENTORY STATS (live)
    ══════════════════════════════════════════════════════ */
 
 export const getInventoryStats = async (req, res) => {
   try {
-    const [
-      items,
-      prizes,
-      totalCodes,
-      totalTickets,
-      totalUsers,
-      campaigns,
-      confirmedClaimsCount,
-      recentClaims,
-      programOverview,
-    ] = await Promise.all([
+    const [items, prizes, totalCodes, totalTickets, totalUsers] = await Promise.all([
       MarketplaceItem.find().sort({ stock: 1 }),
       LotteryPrize.find().sort({ createdAt: -1 }),
       QrCode.countDocuments({}),
       LotteryTicket.countDocuments({}),
-      User.countDocuments({}),
-      Campaign.find().sort({ createdAt: -1 }),
-      RewardClaim.countDocuments({ status: "confirmed" }),
-      RewardClaim.find({ status: "confirmed" }).sort({ createdAt: -1 }).limit(10).populate("user", "name email recyclerId"),
-      getProgramOverview(),
+      User.countDocuments({})
     ]);
 
-    const lowStock = items.filter((i) => i.stock <= 10);
+    const lowStock = items.filter(i => i.stock <= 10);
 
     res.status(200).json({
       success: true,
       summary: {
         totalProducts: items.length,
-        activeProducts: items.filter((i) => i.isActive).length,
-        outOfStock: items.filter((i) => i.stock === 0).length,
+        activeProducts: items.filter(i => i.isActive).length,
+        outOfStock: items.filter(i => i.stock === 0).length,
         lowStockCount: lowStock.length,
         totalPrizes: prizes.length,
         totalHashes: totalCodes,
-        totalTickets,
-        totalUsers,
-        totalCampaigns: campaigns.length,
-        activeCampaigns: campaigns.filter((c) => c.isActive).length,
-        confirmedOnChainClaims: confirmedClaimsCount,
+        totalTickets: totalTickets,
+        totalUsers: totalUsers
       },
       products: items,
       lowStockProducts: lowStock,
-      prizes,
-      campaigns,
-      recentClaims,
-      solana: programOverview,
+      prizes
     });
   } catch (error) {
     console.error("getInventoryStats error:", error);

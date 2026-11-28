@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "nodemon backend/index.js",
     "solana:init": "node backend/scripts/initSolanaProgram.js",
-    "solana:seed": "node backend/scripts/seedHackathonDemo.js",
     "test:anchor": "anchor test --validator legacy",
     "test:backend": "node --test tests/backend_solana.test.mjs"
   },

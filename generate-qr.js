@@ -36,9 +36,9 @@ const generateCodes = async () => {
     const expirationDate = new Date();
     expirationDate.setFullYear(expirationDate.getFullYear() + 3);
 
-    // Official Safety Data for T2T Bottle Passports
+    // Official Safety Data for the x402 Oracle
     const safetyData = {
-        batchNumber: "T2T-SOL-2026-B1",
+        batchNumber: "T2T-ETH-2026-B1",
         mfgDate: "2026-02-10",
         expDate: "2027-02-10",
         ingredients: "Carbonated Water, Sugar, Caramel Color, Phosphoric Acid, Natural Flavors, Caffeine.",
@@ -82,7 +82,7 @@ const generateCodes = async () => {
     }
 
     console.log(`\n🎉 Success! All secure codes are in /${FOLDER_NAME}`);
-    console.log(`Each bottle now has a verified Digital Passport for T2T Solana.`);
+    console.log(`Each bottle now has a verified Digital Passport for the x402 Oracle.`);
   } catch (err) {
     console.error("❌ Generation Error:", err.message);
   } finally {

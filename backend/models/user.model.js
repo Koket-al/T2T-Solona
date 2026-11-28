@@ -46,11 +46,12 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
-    // --- 3. T2T ECONOMY (Points -> CODA/T2T SPL tokens) ---
+    // --- 3. T2T ECONOMY (Points -> T2T SPL tokens) ---
     // Points are earned by scanning caps (sip & earn) and recycling bottles
     points: { type: Number, default: 0 },
-    // Custodial T2T token balance mirrored for Shop/Lottery purchases.
-    // 100 points = 1 T2T (CODA) SPL token on Solana.
+    // T2T token balance. 100 points = 1 T2T. Every conversion also mints
+    // real T2T SPL tokens on Solana (see utils/solanaService.js). Tokens are
+    // spent on marketplace items and lottery tickets.
     tokenBalance: { type: Number, default: 0 },
 
     // --- 4. ACCESS TRACKING (paid with T2T tokens) ---

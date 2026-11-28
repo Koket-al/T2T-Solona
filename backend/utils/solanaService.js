@@ -52,7 +52,7 @@ export function getProgramId() {
 }
 
 export function getDefaultCampaignCode() {
-  return (process.env.DEFAULT_CAMPAIGN_CODE || "T2T-DEVNET-CAMPAIGN-2026").toUpperCase();
+  return (process.env.DEFAULT_CAMPAIGN_CODE || "T2T-POINTS-CONVERSION").toUpperCase();
 }
 
 export function getExplorerTxUrl(signature) {
@@ -655,6 +655,56 @@ export async function submitOrVerifyRewardClaim(claimDoc) {
     claimDoc.errorMessage = error?.message || "Solana reward transaction failed.";
     await claimDoc.save();
     throw error;
+  }
+}
+
+/**
+ * Convenience helper matching the legacy tokenService.mintTokensForConversion signature:
+ * Mints `amountTokens` T2T SPL tokens via the Anchor program to `recipientWallet`
+ * (or the platform treasury ATA if no wallet is linked). Never throws if RPC is down.
+ */
+export async function mintTokensForConversion(amountTokens, reason, recipientWallet = null) {
+  try {
+    const campaignCode = getDefaultCampaignCode();
+    const ensured = await ensureCampaignOnChain({
+      campaignCode,
+      name: "T2T Points Conversion",
+      defaultRewardPoints: POINTS_PER_TOKEN,
+      maxTotalTokens: 0,
+    });
+    const rewardSignerKp = getRewardSignerKeypair();
+    const program = getSignedProgram(rewardSignerKp);
+    const { configPda, mintAuthorityPda, mintPda } = deriveProgramAddresses();
+    const targetWallet = recipientWallet ? new PublicKey(recipientWallet) : configPda;
+    const recipientAta = getAssociatedTokenAddressSync(mintPda, targetWallet, true);
+    const claimKey = `legacy-convert:${Date.now()}:${crypto.randomUUID()}`;
+    const receiptInfo = deriveClaimReceiptPda(ensured.campaignPda, claimKey);
+    const amountBaseUnits = BigInt(Math.floor(Number(amountTokens))) * BASE_UNITS_PER_TOKEN;
+
+    const txSignature = await program.methods
+      .claimReward(receiptInfo.claimIdBytes, new BN(amountBaseUnits.toString()))
+      .accounts({
+        rewardSigner: rewardSignerKp.publicKey,
+        config: configPda,
+        campaign: ensured.campaignPda,
+        mint: mintPda,
+        mintAuthority: mintAuthorityPda,
+        recipient: targetWallet,
+        recipientTokenAccount: recipientAta,
+        claimReceipt: receiptInfo.claimReceiptPda,
+        tokenProgram: TOKEN_PROGRAM_ID,
+        associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+        systemProgram: SystemProgram.programId,
+      })
+      .signers([rewardSignerKp])
+      .rpc();
+
+    await confirmSignature(txSignature);
+    console.log(`✅ Minted ${amountTokens} T2T on Solana (${reason || "Points conversion"}): ${txSignature}`);
+    return txSignature;
+  } catch (error) {
+    console.error("⚠️ T2T Solana mint failed (balance still credited in DB):", error.message);
+    return null;
   }
 }
 

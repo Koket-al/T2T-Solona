@@ -170,14 +170,6 @@ const Inventory = () => {
                     <span className="label">OUT OF STOCK</span>
                     <span className="value" style={{ fontSize: '2rem', color: '#fbbf24' }}>{data.summary.outOfStock}</span>
                   </div>
-                  <div className="balance-item">
-                    <span className="label">ACTIVE CAMPAIGNS</span>
-                    <span className="value" style={{ fontSize: '2rem' }}>{data.summary.activeCampaigns ?? 0}</span>
-                  </div>
-                  <div className="balance-item">
-                    <span className="label">SOLANA MINTED</span>
-                    <span className="value" style={{ fontSize: '2rem', color: '#a7f3d0' }}>{data.solana?.totalMinted ?? 0} T2T</span>
-                  </div>
                 </div>
               </div>
             </div>

@@ -1,13 +1,11 @@
 /**
- * SOLANA PROGRAM & CAMPAIGN INITIALIZER
- * -------------------------------------
+ * SOLANA PROGRAM INITIALIZER
+ * --------------------------
  * One-time / idempotent Solana deployment initialization script.
  *
  * Initializes on the active SOLANA_CLUSTER (localnet or devnet):
- *  1. ProgramConfig PDA, MintAuthority PDA, CODA/T2T SPL Mint PDA, and Treasury ATA
- *  2. Default Hackathon Recycling Campaign PDA (DEFAULT_CAMPAIGN_CODE)
- *
- * Idempotent: safe to run multiple times without overwriting existing state.
+ *  1. ProgramConfig PDA, MintAuthority PDA, T2T SPL Mint PDA, and Treasury ATA
+ *  2. Default T2T Points Conversion Pool PDA (DEFAULT_CAMPAIGN_CODE)
  */
 
 import "dotenv/config";
@@ -60,24 +58,24 @@ async function main() {
     if (initRes.explorerUrl) console.log(`   Explorer: ${initRes.explorerUrl}`);
   }
 
-  const defaultCampaign = getDefaultCampaignCode();
-  const campRes = await ensureCampaignOnChain({
-    campaignCode: defaultCampaign,
-    name: "T2T Bottle Recycling 2026",
+  const defaultPool = getDefaultCampaignCode();
+  const poolRes = await ensureCampaignOnChain({
+    campaignCode: defaultPool,
+    name: "T2T Points Conversion",
     defaultRewardPoints: POINTS_PER_TOKEN,
     maxTotalTokens: 0,
   });
-  if (campRes.alreadyInitialized) {
-    console.log(`✅ Default Campaign already exists (${campRes.campaignPda.toBase58()})`);
+  if (poolRes.alreadyInitialized) {
+    console.log(`✅ Conversion pool already exists (${poolRes.campaignPda.toBase58()})`);
   } else {
-    console.log(`✅ Default Campaign initialized! Tx: ${campRes.txSignature}`);
-    if (campRes.explorerUrl) console.log(`   Explorer: ${campRes.explorerUrl}`);
+    console.log(`✅ Conversion pool initialized! Tx: ${poolRes.txSignature}`);
+    if (poolRes.explorerUrl) console.log(`   Explorer: ${poolRes.explorerUrl}`);
   }
 
   const overview = await getProgramOverview();
   console.log("\n📋 On-Chain Program Summary:");
   console.log(`   Program ID:      ${overview.programId}`);
-  console.log(`   T2T/CODA Mint:   ${overview.mintAddress}`);
+  console.log(`   T2T SPL Mint:    ${overview.mintAddress}`);
   console.log(`   Mint Authority:  ${overview.mintAuthorityPda} (PDA)`);
   console.log(`   Treasury ATA:    ${overview.treasuryTokenAccount}`);
   console.log(`   Points/Token:    ${overview.pointsPerToken}`);
@@ -90,4 +88,3 @@ main()
     console.error("❌ Solana initialization failed:", err.message);
     process.exit(1);
   });
-
