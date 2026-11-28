@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useAuthStore, api } from "../store/authStore";
 import toast from "react-hot-toast";
 import {
-  Trophy, Ticket, Lock, Sparkles, Wallet
+  Trophy, Ticket, Sparkles, Wallet
 } from "lucide-react";
 import AppSidebar from "../components/AppSidebar";
 import "../pages/DashboardPage.css";
@@ -12,8 +12,6 @@ const LotteryPage = () => {
   const { user, logout } = useAuthStore();
   const [prizes, setPrizes] = useState([]);
   const [userTickets, setUserTickets] = useState([]);
-  const [hasAccess, setHasAccess] = useState(false);
-  const [feeInTokens, setFeeInTokens] = useState(2);
   const [isSpinning, setIsSpinning] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -27,30 +25,14 @@ const LotteryPage = () => {
     setLoading(true);
     try {
       const res = await api.get("/lottery/items");
-      setPrizes(res.data.items);
-      setHasAccess(res.data.hasAccess);
+      setPrizes(res.data.items || []);
       setUserTickets(res.data.userTickets || []);
     } catch (err) {
-      if (err.response?.status === 402) {
-        setHasAccess(false);
-        setFeeInTokens(err.response.data?.feeInTokens || 2);
-      }
+      toast.error(err.response?.data?.message || "Could not load lottery prizes");
     } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchPrizes(); }, []);
-
-  const handleUnlock = async () => {
-    try {
-      const res = await api.post("/lottery/unlock");
-      toast.success(res.data.message || "Lottery room unlocked!");
-      setHasAccess(true);
-      setTokenBalance(res.data.newTokenBalance);
-      fetchPrizes();
-    } catch (e) {
-      toast.error(e.response?.data?.message || "Could not unlock the lottery");
-    }
-  };
 
   const handlePlay = async (prizeId) => {
     setIsSpinning(true);
@@ -80,23 +62,8 @@ const LotteryPage = () => {
           <div className="header-status"><Wallet size={14} /> MY TOKENS: {tokenBalance.toLocaleString()} T2T</div>
         </header>
 
-        {!hasAccess ? (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card" style={{ textAlign: 'center', padding: '90px 30px', maxWidth: '560px', margin: '0 auto' }}>
-            <div style={{
-              width: '92px', height: '92px', borderRadius: '26px', margin: '0 auto 26px',
-              background: 'linear-gradient(135deg, var(--gold-50), var(--glass-strong))', border: '1px solid #fde68a',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-sm)'
-            }}>
-              <Lock size={38} style={{ color: 'var(--gold)' }} className="pulse-icon" />
-            </div>
-            <h2 style={{ fontWeight: 900, letterSpacing: '-1px', fontSize: '1.6rem' }}>Lottery room locked</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '30px', lineHeight: 1.6 }}>
-              Pay {feeInTokens} T2T tokens to join the draw.
-            </p>
-            <button onClick={handleUnlock} className="btn-gold" style={{ maxWidth: '350px', margin: '0 auto' }}>
-              Unlock for {feeInTokens} T2T
-            </button>
-          </motion.div>
+        {loading ? (
+          <p style={{ color: 'var(--text-muted)', padding: '40px', textAlign: 'center' }}>Loading lottery...</p>
         ) : (
           <>
             <div className="dashboard-grid shop-grid">

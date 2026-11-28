@@ -19,8 +19,8 @@ T2T turns plastic waste into digital tokens. Users collect points by checking bo
 - The Anchor program (`programs/t2t_token`) uses a program-controlled `MintAuthority` PDA to mint real **SPL tokens** on **Solana Devnet**.
 
 ### 3. Spend Your Tokens
-- **Shop:** Buy real products (Coca-Cola items, T-shirts, movie tickets) with T2T tokens. Pay a small 1 T2T entry fee for 2 hours of access.
-- **Lottery:** Buy tickets with T2T tokens for a chance to win a car, a house, or a motorbike. Pay a small 2 T2T entry fee for 2 hours of access.
+- **Shop:** Buy real products (Coca-Cola items, T-shirts, movie tickets) with T2T tokens.
+- **Lottery:** Buy tickets with T2T tokens for a chance to win a car, a house, or a motorbike.
 
 ### 4. Check Before You Drink (Free)
 - Type in any bottle code to see the official product info: batch, made date, expiry, ingredients.

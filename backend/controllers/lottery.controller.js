@@ -7,19 +7,6 @@ export const LOTTERY_FEE_TOKENS = 2;
 
 export const getLotteryItems = async (req, res) => {
   try {
-    const user = await User.findById(req.userId);
-    const now = new Date();
-    const isExpired = user.lotteryAccessExpiresAt && now > user.lotteryAccessExpiresAt;
-
-    if (!user.hasLotteryAccess || isExpired) {
-        return res.status(402).json({
-            success: false,
-            hasAccess: false,
-            feeInTokens: LOTTERY_FEE_TOKENS,
-            message: `Pay ${LOTTERY_FEE_TOKENS} T2T tokens to unlock the lottery for 2 hours.`
-        });
-    }
-
     const items = await LotteryPrize.find({ isActive: true }).sort({ createdAt: -1 });
     const tickets = await LotteryTicket.find({ user: req.userId }).sort({ purchaseDate: -1 });
 
@@ -36,43 +23,8 @@ export const getLotteryItems = async (req, res) => {
 };
 
 export const unlockLottery = async (req, res) => {
-  try {
-    const user = await User.findById(req.userId);
-
-    // Re-check expiry in case the unlock page is open too long
-    const now = new Date();
-    const isExpired = user.lotteryAccessExpiresAt && now > user.lotteryAccessExpiresAt;
-    if (user.hasLotteryAccess && !isExpired) {
-        return res.status(200).json({ success: true, message: "Lottery is already unlocked." });
-    }
-
-    if (user.tokenBalance < LOTTERY_FEE_TOKENS) {
-        return res.status(400).json({
-            success: false,
-            message: `You need ${LOTTERY_FEE_TOKENS} T2T tokens to unlock the lottery. Convert your points first.`
-        });
-    }
-
-    // Deduct the fee in T2T tokens
-    user.tokenBalance -= LOTTERY_FEE_TOKENS;
-
-    const expiry = new Date();
-    expiry.setHours(expiry.getHours() + 2);
-
-    user.hasLotteryAccess = true;
-    user.lotteryAccessExpiresAt = expiry;
-    await user.save();
-
-    res.status(200).json({
-        success: true,
-        message: "Lottery unlocked for 2 hours!",
-        newTokenBalance: user.tokenBalance,
-        expiresAt: expiry
-    });
-  } catch (error) { 
-    console.error("unlockLottery error:", error);
-    res.status(500).json({ message: "Unlock failed" }); 
-  }
+  // The lottery unlock paywall was removed. Access is open to all logged-in users.
+  res.status(200).json({ success: true, hasAccess: true, message: "Lottery is open." });
 };
 
 export const playLottery = async (req, res) => {

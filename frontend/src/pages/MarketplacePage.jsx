@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { useAuthStore, api } from "../store/authStore";
 import toast from "react-hot-toast";
-import { Wallet, Lock, MapPin, Truck, Package, Store, CheckCircle2, X } from "lucide-react";
+import { Wallet, MapPin, Truck, Package, Store, CheckCircle2, X } from "lucide-react";
 import AppSidebar from "../components/AppSidebar";
 import "../pages/DashboardPage.css";
 
@@ -17,8 +17,6 @@ const statusLabels = {
 const MarketplacePage = () => {
   const { user, logout } = useAuthStore();
   const [items, setItems] = useState([]);
-  const [hasAccess, setHasAccess] = useState(false);
-  const [feeInTokens, setFeeInTokens] = useState(1);
   const [loading, setLoading] = useState(true);
 
   // Checkout modal state
@@ -36,13 +34,9 @@ const MarketplacePage = () => {
     setLoading(true);
     try {
       const res = await api.get("/marketplace/items");
-      setItems(res.data.items);
-      setHasAccess(res.data.hasAccess);
+      setItems(res.data.items || []);
     } catch (err) {
-      if (err.response?.status === 402) {
-          setHasAccess(false);
-          setFeeInTokens(err.response.data?.feeInTokens || 1);
-      }
+      toast.error(err.response?.data?.message || "Could not load shop items");
     } finally { setLoading(false); }
   };
 
@@ -58,20 +52,6 @@ const MarketplacePage = () => {
 
   useEffect(() => { fetchItems(); }, []);
   useEffect(() => { if (showOrders) fetchOrders(); }, [showOrders]);
-
-  const handleUnlock = async () => {
-    try {
-      const res = await api.post("/marketplace/unlock");
-      if (res.data.success) {
-          toast.success(res.data.message);
-          setHasAccess(true);
-          if (user) user.tokenBalance = res.data.newTokenBalance;
-          fetchItems();
-      }
-    } catch (e) {
-      toast.error(e.response?.data?.message || "Could not unlock the shop");
-    }
-  };
 
   const openCheckout = (item) => {
     setCheckoutItem(item);
@@ -199,23 +179,8 @@ const MarketplacePage = () => {
           </motion.div>
         )}
 
-        {!hasAccess ? (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card" style={{ textAlign: 'center', padding: '90px 30px', maxWidth: '560px', margin: '0 auto' }}>
-            <div style={{
-              width: '92px', height: '92px', borderRadius: '26px', margin: '0 auto 26px',
-              background: 'linear-gradient(135deg, var(--green-50), var(--glass-strong))', border: '1px solid var(--green-100)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-sm)'
-            }}>
-              <Lock size={38} style={{ color: 'var(--green-600)' }} className="pulse-icon" />
-            </div>
-            <h2 style={{ fontWeight: 900, letterSpacing: '-1px', fontSize: '1.6rem' }}>Shop locked</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '30px', lineHeight: 1.6 }}>
-              Pay {feeInTokens} T2T token{feeInTokens === 1 ? "" : "s"} to unlock the shop for 2 hours.
-            </p>
-            <button onClick={handleUnlock} className="btn-primary-green" style={{ maxWidth: '350px', margin: '0 auto' }}>
-              Unlock for {feeInTokens} T2T
-            </button>
-          </motion.div>
+        {loading ? (
+          <p style={{ color: 'var(--text-muted)', padding: '40px', textAlign: 'center' }}>Loading shop...</p>
         ) : (
           <div className="dashboard-grid shop-grid">
             {items.map((item, i) => (

@@ -254,9 +254,13 @@ test("Backend API + MongoDB + Solana Anchor integration (original off-chain flow
       const treasuryInfo = await getAccount(conn, treasuryTokenAccount);
       assert.equal(treasuryInfo.amount, 1_000_000_000n);
 
-      const unlockRes = await apiCall("/api/marketplace/unlock", "POST", null, custodialToken);
-      assert.equal(unlockRes.status, 200);
-      assert.equal(unlockRes.data.newTokenBalance, 0);
+      const shopRes = await apiCall("/api/marketplace/items", "GET", null, custodialToken);
+      assert.equal(shopRes.status, 200);
+      assert.equal(shopRes.data.hasAccess, true);
+
+      const lotteryRes = await apiCall("/api/lottery/items", "GET", null, custodialToken);
+      assert.equal(lotteryRes.status, 200);
+      assert.equal(lotteryRes.data.hasAccess, true);
     });
   } finally {
     await closeSolanaConnection();

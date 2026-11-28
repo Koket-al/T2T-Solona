@@ -6,22 +6,9 @@ import Order from "../models/Order.js";
 // Small entry fee in T2T tokens to unlock the shop for 2 hours
 export const MARKETPLACE_FEE_TOKENS = 1;
 
-// PUBLIC (any logged-in user): list active items
+// PUBLIC (any logged-in user): list active items directly (no unlock gate)
 export const getItems = async (req, res) => {
   try {
-    const user = await User.findById(req.userId);
-    const now = new Date();
-    const isExpired = user.marketplaceAccessExpiresAt && now > user.marketplaceAccessExpiresAt;
-
-    if (!user.hasMarketplaceAccess || isExpired) {
-        return res.status(402).json({
-            success: false,
-            hasAccess: false,
-            feeInTokens: MARKETPLACE_FEE_TOKENS,
-            message: `Pay ${MARKETPLACE_FEE_TOKENS} T2T token${MARKETPLACE_FEE_TOKENS === 1 ? "" : "s"} to unlock the shop for 2 hours.`
-        });
-    }
-
     const items = await MarketplaceItem.find({ isActive: true }).sort({ createdAt: -1 });
 
     res.status(200).json({ success: true, items, hasAccess: true });
@@ -32,44 +19,8 @@ export const getItems = async (req, res) => {
 };
 
 export const unlockMarketplace = async (req, res) => {
-  try {
-    const user = await User.findById(req.userId);
-
-    // Re-check expiry in case the unlock page is open too long
-    const now = new Date();
-    const isExpired = user.marketplaceAccessExpiresAt && now > user.marketplaceAccessExpiresAt;
-    if (user.hasMarketplaceAccess && !isExpired) {
-        return res.status(200).json({ success: true, message: "Shop is already unlocked." });
-    }
-
-    if (user.tokenBalance < MARKETPLACE_FEE_TOKENS) {
-        return res.status(400).json({
-            success: false,
-            message: `You need ${MARKETPLACE_FEE_TOKENS} T2T token to unlock the shop. Convert your points first.`
-        });
-    }
-
-    // Deduct the fee in T2T tokens
-    user.tokenBalance -= MARKETPLACE_FEE_TOKENS;
-
-    // Set expiry to 2 hours
-    const expiryDate = new Date();
-    expiryDate.setHours(expiryDate.getHours() + 2);
-
-    user.hasMarketplaceAccess = true;
-    user.marketplaceAccessExpiresAt = expiryDate;
-    await user.save();
-
-    res.status(200).json({
-        success: true,
-        message: "Shop unlocked for 2 hours!",
-        newTokenBalance: user.tokenBalance,
-        expiresAt: expiryDate
-    });
-  } catch (error) {
-    console.error("unlockMarketplace error:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
+  // The shop unlock paywall was removed. Access is open to all logged-in users.
+  res.status(200).json({ success: true, hasAccess: true, message: "Shop is open." });
 };
 
 /*
