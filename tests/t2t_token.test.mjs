@@ -404,3 +404,4 @@ test("t2t_token Anchor program full lifecycle & security checks", async (t) => {
     assert.equal(cfg.totalBurned.toString(), "200000000");
   });
 });
+

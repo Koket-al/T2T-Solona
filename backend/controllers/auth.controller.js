@@ -273,12 +273,3 @@ export const checkAuth = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error" });
   }
 };
-
-// Placeholder kept for compatibility. The Stacks wallet link was removed
-// when the project moved to the T2T token economy.
-export const updateWallet = async (req, res) => {
-  res.status(400).json({
-    success: false,
-    message: "Wallet linking is no longer needed. Tokens are held in your T2T account.",
-  });
-};

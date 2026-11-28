@@ -24,6 +24,32 @@ const scanSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+
+    campaignCode: {
+      type: String,
+      default: null,
+    },
+
+    rewardTokens: {
+      type: Number,
+      default: 0,
+    },
+
+    claimStatus: {
+      type: String,
+      enum: ["points_only", "pending", "submitted", "confirmed", "failed"],
+      default: "points_only",
+    },
+
+    txSignature: {
+      type: String,
+      default: null,
+    },
+
+    recipientWallet: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,

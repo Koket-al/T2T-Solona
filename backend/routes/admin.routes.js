@@ -6,6 +6,10 @@ import {
   unlockAdminPanel,
   getBatchHistory,
   exportBatch,
+  // Solana campaigns
+  getCampaignsAdmin,
+  createCampaignAdmin,
+  toggleCampaignStatusAdmin,
   // Marketplace products
   getShopItemsAdmin,
   createShopItem,
@@ -20,48 +24,46 @@ import {
   updateLotteryPrize,
   deleteLotteryPrize,
   // Inventory
-  getInventoryStats
+  getInventoryStats,
 } from "../controllers/admin.controller.js";
 
 const router = express.Router();
 
 /**
- * ✅ T2T ADMIN PROTOCOL ROUTES
+ * T2T ADMIN PROTOCOL ROUTES
  * All routes are protected by JWT verification and Admin role checks.
  */
 
-// 1. Initial Handshake: Check if Admin has a license (402 Gate)
-router.get("/check-status", verifyToken, isAdmin);
-
-// 2. License Provisioning: Verify 1 STX Corporate Payment
+router.get("/check-status", verifyToken, isAdmin, unlockAdminPanel);
 router.post("/unlock-panel", verifyToken, isAdmin, unlockAdminPanel);
 
-// 3. Production: Generate linked Cap and Body hashes
+// Production: Generate linked Cap and Body QR codes & sync campaign
 router.post("/generate-batch", verifyToken, isAdmin, generateBatch);
-
-// 4. Analytics: Fetch all past batches from the ledger
 router.get("/batch-history", verifyToken, isAdmin, getBatchHistory);
-
-// 5. Logistics: Export raw hashes for industrial etching
 router.get("/export/:batchId", verifyToken, isAdmin, exportBatch);
 
-/* --- 6. MARKETPLACE PRODUCT MANAGEMENT --- */
+// Solana Campaign management & activity
+router.get("/campaigns", verifyToken, isAdmin, getCampaignsAdmin);
+router.post("/campaigns", verifyToken, isAdmin, createCampaignAdmin);
+router.put("/campaigns/:campaignCode/status", verifyToken, isAdmin, toggleCampaignStatusAdmin);
+
+// Marketplace product management
 router.get("/shop/items", verifyToken, isAdmin, getShopItemsAdmin);
 router.post("/shop/items", verifyToken, isAdmin, createShopItem);
 router.put("/shop/items/:id", verifyToken, isAdmin, updateShopItem);
 router.delete("/shop/items/:id", verifyToken, isAdmin, deleteShopItem);
 
-/* --- 6b. SHOP ORDER FULFILMENT (pickup / delivery) --- */
+// Shop order fulfilment (pickup / delivery)
 router.get("/shop/orders", verifyToken, isAdmin, getShopOrdersAdmin);
 router.put("/shop/orders/:id/status", verifyToken, isAdmin, updateShopOrderStatusAdmin);
 
-/* --- 7. LOTTERY PRIZE MANAGEMENT --- */
+// Lottery prize management
 router.get("/lottery/prizes", verifyToken, isAdmin, getLotteryPrizesAdmin);
 router.post("/lottery/prizes", verifyToken, isAdmin, createLotteryPrize);
 router.put("/lottery/prizes/:id", verifyToken, isAdmin, updateLotteryPrize);
 router.delete("/lottery/prizes/:id", verifyToken, isAdmin, deleteLotteryPrize);
 
-/* --- 8. INVENTORY (live stats) --- */
+// Inventory & ecosystem stats
 router.get("/inventory", verifyToken, isAdmin, getInventoryStats);
 
 export default router;

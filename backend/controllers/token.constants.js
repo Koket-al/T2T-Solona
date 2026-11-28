@@ -1,6 +1,7 @@
-import { mintTokensForConversion } from "../utils/tokenService.js";
-
-// Conversion rate: 100 points = 1 T2T token
-export const POINTS_PER_TOKEN = 100;
-
-export { mintTokensForConversion };
+export {
+  POINTS_PER_TOKEN,
+  TOKEN_DECIMALS,
+  TOKEN_SYMBOL,
+  TOKEN_NAME,
+  getDefaultCampaignCode,
+} from "../utils/solanaService.js";

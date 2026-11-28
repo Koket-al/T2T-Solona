@@ -4,7 +4,10 @@
   "main": "backend/index.js",
   "scripts": {
     "dev": "nodemon backend/index.js",
-    "test:anchor": "anchor test --validator legacy"
+    "solana:init": "node backend/scripts/initSolanaProgram.js",
+    "solana:seed": "node backend/scripts/seedHackathonDemo.js",
+    "test:anchor": "anchor test --validator legacy",
+    "test:backend": "node --test tests/backend_solana.test.mjs"
   },
   "keywords": [],
   "author": "",

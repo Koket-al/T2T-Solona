@@ -1,10 +1,15 @@
 .anchor/
 .DS_Store
+node_modules/
+frontend/node_modules/
+frontend/dist/
 target/
 test-ledger/
 .env
+frontend/.env
 *.keypair.json
 backend/keypairs/*.json
 !backend/idl/*.json
 !frontend/src/idl/*.json
+
 
