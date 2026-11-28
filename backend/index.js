@@ -25,7 +25,7 @@ const __dirname = path.resolve();
 // Required behind Render / reverse proxies so rate limiters read real client IPs
 app.set("trust proxy", 1);
 
-app.use(helmet());
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 // 1mb allows admins to upload compressed images embedded as data URIs
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
@@ -43,8 +43,8 @@ const allowedOrigins = Array.from(
   ])
 );
 const allowedVercelOriginPatterns = [
-  /^https:\/\/frontend(?:-[a-z0-9-]+)?-koket-alemayehu-s-projects\.vercel\.app$/i,
-  /^https:\/\/t2t-solona(?:-[a-z0-9-]+)?\.vercel\.app$/i,
+  /^https:\/\/frontend(?:-[a-z0-9-]+)*\.vercel\.app$/i,
+  /^https:\/\/t2t-[a-z0-9-]+\.vercel\.app$/i,
 ];
 
 function isOriginAllowed(origin) {

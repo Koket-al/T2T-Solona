@@ -2,17 +2,20 @@ import { create } from "zustand";
 import axios from "axios";
 
 const rawApiUrl = (import.meta.env.API_URL || "").trim().replace(/\/+$/, "");
+const defaultApiUrl = import.meta.env.PROD
+  ? "https://t2t-solona.onrender.com/api"
+  : "http://localhost:5000/api";
 const apiBaseUrl = rawApiUrl
   ? rawApiUrl.endsWith("/api")
     ? rawApiUrl
     : `${rawApiUrl}/api`
-  : "http://localhost:5000/api";
+  : defaultApiUrl;
 
 export const api = axios.create({
   baseURL: apiBaseUrl,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
-  timeout: 35000,
+  timeout: 45000,
 });
 
 function extractErrorMessage(err, fallback) {
@@ -21,7 +24,7 @@ function extractErrorMessage(err, fallback) {
     return "Server timed out or is waking up. Please try again in a few seconds.";
   }
   if (!err?.response) {
-    return "Cannot reach backend server (network or CORS issue).";
+    return `Cannot reach backend server (${apiBaseUrl}). Wait 30s if Render is waking up and retry.`;
   }
   return `${fallback} (HTTP ${err.response.status})`;
 }
