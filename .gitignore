@@ -1,0 +1,10 @@
+.anchor/
+.DS_Store
+target/
+test-ledger/
+.env
+*.keypair.json
+backend/keypairs/*.json
+!backend/idl/*.json
+!frontend/src/idl/*.json
+
