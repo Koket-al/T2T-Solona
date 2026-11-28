@@ -3,18 +3,18 @@ import { getAccount, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import idl from "../idl/t2t_token.json";
 
 export const SOLANA_CLUSTER =
-  (import.meta.env.VITE_SOLANA_CLUSTER || "devnet").toLowerCase() === "localnet"
+  (import.meta.env.SOLANA_CLUSTER || "devnet").toLowerCase() === "localnet"
     ? "localnet"
     : "devnet";
 
 export const SOLANA_RPC_URL =
-  import.meta.env.VITE_SOLANA_RPC_URL ||
+  import.meta.env.SOLANA_RPC_URL ||
   (SOLANA_CLUSTER === "localnet"
     ? "http://127.0.0.1:8899"
     : "https://api.devnet.solana.com");
 
 export const PROGRAM_ID = new PublicKey(
-  import.meta.env.VITE_SOLANA_PROGRAM_ID || idl.address
+  import.meta.env.SOLANA_PROGRAM_ID || idl.address
 );
 
 export const TOKEN_DECIMALS = 9;
@@ -24,8 +24,8 @@ export function getT2TMintPubkey(mintAddressOverride) {
   if (mintAddressOverride) {
     return new PublicKey(mintAddressOverride);
   }
-  if (import.meta.env.VITE_T2T_MINT_ADDRESS) {
-    return new PublicKey(import.meta.env.VITE_T2T_MINT_ADDRESS);
+  if (import.meta.env.T2T_MINT_ADDRESS) {
+    return new PublicKey(import.meta.env.T2T_MINT_ADDRESS);
   }
   const [mintPda] = PublicKey.findProgramAddressSync(
     [new TextEncoder().encode("t2t_mint")],

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import axios from "axios";
 
-const rawApiUrl = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+const rawApiUrl = (import.meta.env.API_URL || "").trim().replace(/\/+$/, "");
 const apiBaseUrl = rawApiUrl
   ? rawApiUrl.endsWith("/api")
     ? rawApiUrl

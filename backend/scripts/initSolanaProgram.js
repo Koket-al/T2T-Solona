@@ -91,7 +91,7 @@ async function main() {
   console.log(`   Mint Authority:  ${overview.mintAuthorityPda} (PDA)`);
   console.log(`   Treasury ATA:    ${overview.treasuryTokenAccount}`);
   console.log(`   Points/Token:    ${overview.pointsPerToken}`);
-  console.log(`\nSet in .env / frontend/.env:\nT2T_MINT_ADDRESS=${overview.mintAddress}\nVITE_T2T_MINT_ADDRESS=${overview.mintAddress}`);
+  console.log(`\nSet in .env / frontend/.env:\nT2T_MINT_ADDRESS=${overview.mintAddress}`);
 }
 
 main()
