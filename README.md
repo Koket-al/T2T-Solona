@@ -1,123 +1,124 @@
-# T2T (Trash to Token)
+# T2T Technologies (Trash to Token) — Solana Edition
 
-Turn plastic bottles into T2T tokens, spend them in the shop and the lottery.
+**Dev3pack Global Hackathon 2026** · Built with **Rust**, **Anchor (`1.2.2`)**, **Solana SPL Token**, **Phantom Wallet**, **Node.js/Express**, **MongoDB**, and **React/Vite**.
 
-T2T turns plastic waste into digital tokens. Users collect points by checking bottle caps and recycling bottles, then turn those points into real T2T tokens.
+T2T turns everyday plastic bottle recycling into verifiable **T2T (CODA)** SPL token rewards on Solana — connecting **companies** running recycling campaigns, **consumers** scanning bottle QR codes, and **AI Smart Bin** recycling stations.
 
-**Every bottle earns points. Points become T2T tokens. Tokens buy real things.**
+> **Disclaimer:** This project is a hackathon MVP built for Solana Devnet/Localnet demonstration. It has **not** undergone a formal security audit and is **not** production-ready. Devnet tokens have **no real financial value**.
 
-## How It Works
+---
 
-### 1. Earn Points
-- **Sip & Earn:** Type in the 8-digit Cap Code after drinking → points are added instantly.
-- **Smart Bin:** Recycle the bottle at an AI Smart Bin. The camera checks the bottle, then you enter the Body Code → double points.
+## Why T2T & Why Solana?
 
-### 2. Turn Points Into T2T Tokens
-- 100 points = 1 T2T token.
-- Convert any time on the "My Wallet" page.
-- The backend mints real T2T tokens (ERC-20) on the **Sepolia test network** for every conversion.
-- You never need a crypto wallet — your tokens live safely in your T2T account.
+### The Problem
+Millions of plastic bottles end up in landfills and rivers because consumers have no immediate, trusted incentive to recycle them, and beverage brands lack verifiable proof of individual bottle returns or anti-counterfeit product checks.
 
-### 3. Spend Your Tokens
-- **Shop:** Buy real products (Coca-Cola items, T-shirts, movie tickets) with T2T tokens. Pay a small 1 T2T entry fee for 2 hours of access.
-- **Lottery:** Buy tickets with T2T tokens for a chance to win a car, a house, or a motorbike. Pay a small 2 T2T entry fee for 2 hours of access.
+### Why Solana?
+- **Sub-second finality & tiny transaction fees:** Enables T2T's backend reward signer to sponsor Devnet fees so everyday consumers receive SPL tokens in their Phantom wallet **without needing SOL for gas on every scan**.
+- **Deterministic Program Derived Addresses (PDAs):** Allows on-chain duplicate-claim prevention (`ClaimReceipt` PDA derived from `[campaign, sha256(claimKey)]`) without storing raw QR codes or personal user data on-chain.
+- **Program-controlled Mint Authority:** Only the Anchor program's `MintAuthority` PDA can mint `T2T` (CODA) SPL tokens — never an unrestricted backend wallet.
 
-### 4. Check Before You Drink (Free)
-- Type in any bottle code to see the official product info: batch, made date, expiry, ingredients.
-- This check is always **free** — it protects people from fake products.
+---
 
-## Token Details
+## Complete Workflow (Bottle → Phantom Wallet)
 
-| Item | Value |
+1. **Company creates a campaign & bottle codes** in the Admin Dashboard (`POST /api/admin/generate-batch`), initializing a Solana `Campaign` PDA and generating unique 8-character Cap/Body QR codes.
+2. **Customer connects Phantom** (Wallet Standard compatible) on the T2T Dashboard or My Wallet page and signs a cryptographic Ed25519 challenge (`POST /api/wallet/challenge` → `POST /api/wallet/link`) to prove wallet ownership.
+3. **Customer scans an unused QR code** via live camera (`html5-qrcode`), uploaded QR image, or manual code fallback (`POST /api/rewards/scan`).
+4. **Backend validates & locks the QR atomically** in MongoDB (`QrCode` active check + `Scan` unique `{ user, qrHash }` index + `Campaign.isActive` check).
+5. **Anchor program (`t2t_token`) mints rewards on-chain:**
+   - Verifies the authorized `reward_signer` and active `Campaign`.
+   - Creates a unique `ClaimReceipt` PDA (`init` fails on any repeat attempt).
+   - Uses `MintAuthority` PDA via SPL Token CPI to mint **T2T (CODA)** SPL tokens straight to the customer's Phantom Associated Token Account (creating the ATA if needed).
+6. **Frontend displays confirmation, Solana Explorer link, and updated Phantom SPL balance.**
+7. **Repeated scan of the same QR code is rejected** both by MongoDB and by the on-chain `ClaimReceipt` PDA.
+
+*All original T2T features remain intact:* Free Product Safety Verification (`/safety-verification`), Smart Bin AI camera bottle detection (`/smart-bin`), Points accumulation & conversion (`100 points = 1 T2T`), Marketplace Shop & Order tracking (`/marketplace`), Lottery Draws (`/lottery`), and Admin Shop/Lottery/Inventory managers.
+
+---
+
+## Architecture & Program Details
+
+| Component | Value / Implementation |
 |---|---|
-| Name | Trash to Token |
-| Symbol | T2T |
-| Standard | ERC-20 |
-| Network | Sepolia (Ethereum testnet) |
-| Decimals | 18 |
-| Conversion | 100 points = 1 T2T |
-| Contract | `backend/contracts/T2TToken.sol` |
+| **Anchor Program** | `programs/t2t_token` (`t2t_token`, Anchor `1.2.2`, Rust) |
+| **Program ID** | `5toVKikujs4gLWcsBKmci3qjUu7khKkhPsKsPHsyf9Wx` |
+| **ProgramConfig PDA** | `2rHirZmdvfWkPDx254Wh6HLKMp7fHHjy3hYsDjsxw5UD` |
+| **Mint Authority PDA** | `FMGedBtJKTzkWzaMbSvPrdTMqXYxNjqENYCQqbkA25Qz` (no private key) |
+| **CODA / T2T SPL Mint PDA** | `7pxAgT1CVPr6kxU7Dvq4CYij7G9bBJPXyh9d1Q8sCjRg` (`SPL Token`, `9` decimals*) |
+| **Treasury Token Account (ATA)** | `2ScEaYZcghtpyCX8hofizLUvBrpaWAExkcnf6Gz19j6o` |
+| **Sample Campaign Code** | `T2T-DEVNET-CAMPAIGN-2026` |
+| **Sample Campaign PDA** | `5kz1W4ahenUGs2yRTmaf513qSE2QEPKsRVQsjv53qGWK` |
+| **Conversion Economics** | `100 points = 1 T2T (CODA)` (`1 point = 0.01 T2T`) |
 
-The contract has an owner (the backend treasury wallet). Only the owner can mint tokens — the backend mints automatically every time a user converts points. Token balances are also mirrored in MongoDB so the app stays fast; the blockchain record is the source of truth.
+*\*Note on Decimals:* The legacy Ethereum contract used EVM `uint256` with 18 decimals. Because Solana SPL Token stores balances in 64-bit unsigned integers (`u64`), 18 decimals would overflow at just `18.44` tokens. The Solana program uses Solana's standard `9` decimals (supporting >18.4 billion tokens) while preserving the exact `100 points = 1 T2T` conversion economy.
 
-## Setup
+See [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md), [docs/DEMO_PLAN.md](./docs/DEMO_PLAN.md), and [docs/HACKATHON_SUBMISSION.md](./docs/HACKATHON_SUBMISSION.md) for deep technical details.
 
-### 1. Environment variables (.env)
+---
 
-```
-MONGO_URI=...
-JWT_TOKEN_SECRET=...
-MAIL_USER=...
-MAIL_PASS=...
+## Setup & Installation
 
-# Sepolia token config (get test ETH from a faucet like sepoliafaucet.com)
-SEPOLIA_RPC_URL=https://rpc.sepolia.org
-SEPOLIA_PRIVATE_KEY=your_test_wallet_private_key
-# After deploying the contract once, add its address here:
-T2T_TOKEN_ADDRESS=
-```
+### Prerequisites
+- Node.js `v20+` & npm
+- Rust (`>= 1.89.0`) & Solana CLI (`4.1.2` / Agave)
+- Anchor CLI `1.2.2` (`avm use 1.2.2`)
+- MongoDB (`mongod` local or MongoDB Atlas URI)
+- Phantom browser extension set to **Devnet** (or custom Localnet RPC for local testing)
 
-### 2. Deploy the token (one time)
-
+### 1. Install Dependencies
 ```bash
-# Wallet needs a little Sepolia ETH for gas
-node backend/scripts/deployToken.js
+npm install --legacy-peer-deps
+cd frontend && npm install
+cd ..
 ```
 
-Copy the printed address into `.env` as `T2T_TOKEN_ADDRESS=0x...`.
-
-### 3. Run
-
+### 2. Configure Environment Variables
+Copy the example env files and configure your secrets:
 ```bash
-npm install
-npm run dev        # backend on :5000
+cp .env.example .env
+cp frontend/.env.example frontend/.env
+```
+Important:
+- Never commit `.env`, `frontend/.env`, or `backend/keypairs/*.json` to Git.
+- Never place `SOLANA_ADMIN_KEYPAIR` or `SOLANA_REWARD_SIGNER_KEYPAIR` in `frontend/.env`.
 
-cd frontend
-npm install
-npm run dev        # frontend on :5173
+### 3. Build & Run Anchor Tests (Local Validator)
+```bash
+anchor build
+npm run test:anchor
 ```
 
-## Technology Used
-
-**Frontend**
-- React 18 (Vite)
-- Zustand
-- Framer Motion
-- React Router DOM
-- Axios
-- Lucide React
-
-**Backend**
-- Node.js
-- Express
-- MongoDB + Mongoose
-- JWT Authentication
-- bcryptjs
-- ethers.js (Sepolia)
-- solc (compile the token contract)
-
-**Token**
-- Solidity ERC-20 (`backend/contracts/T2TToken.sol`)
-- Ethereum Sepolia testnet
-
-## System Architecture
-
-```
-┌─────────────────┐        ┌─────────────────┐        ┌─────────────────┐
-│   React App     │  ───►  │   Express API   │  ───►  │    MongoDB      │
-│   (Frontend)    │        │   (Backend)     │        │ (Balances/Users)│
-└─────────────────┘        └─────────────────┘        └─────────────────┘
-                                     │
-                                     ▼
-                           ┌─────────────────┐
-                           │  T2T Token      │
-                           │  (Sepolia ERC-20)│
-                           └─────────────────┘
+### 4. Run Backend + MongoDB + Solana End-to-End Tests
+```bash
+npm run test:backend
 ```
 
-## Points Flow
+### 5. Build Frontend
+```bash
+cd frontend && npm run build
+```
 
-1. Bottle codes are created by the admin (cap code = 10 points, body code = 20 points).
-2. User scans codes → points added to their account.
-3. User converts points → T2T tokens (100:1) → backend mints on Sepolia.
-4. User spends tokens: shop items and lottery tickets.
+### 6. Deploy to Solana Devnet & Initialize
+Ensure your deployer keypair (`~/.config/solana/id.json`) has ~2.5 Devnet SOL (`https://faucet.solana.com`):
+```bash
+solana config set --url devnet
+anchor deploy --provider.cluster devnet
+npm run solana:init
+npm run solana:seed
+```
+Copy the printed `T2T_MINT_ADDRESS` / `VITE_T2T_MINT_ADDRESS` into `.env` and `frontend/.env` (the deterministic Mint PDA is `7pxAgT1CVPr6kxU7Dvq4CYij7G9bBJPXyh9d1Q8sCjRg`).
+
+### 7. Start the Application
+```bash
+# Terminal 1 — Backend API (:5000)
+npm run dev
+
+# Terminal 2 — Frontend UI (:5173)
+cd frontend && npm run dev
+```
+
+Demo accounts created by `npm run solana:seed`:
+- **Admin:** `admin@t2t.eco` / `DemoAdmin123!`
+- **Customer:** `demo@t2t.eco` / `DemoUser123!`
+- Unused scannable QR PNGs are saved under `codes-to-print/demo/`.
