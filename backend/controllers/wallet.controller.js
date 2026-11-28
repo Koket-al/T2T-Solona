@@ -4,7 +4,6 @@ import Scan from "../models/Scan.js";
 import LotteryTicket from "../models/LotteryTicket.js";
 import RewardClaim from "../models/RewardClaim.js";
 import {
-  POINTS_PER_TOKEN,
   BASE_UNITS_PER_TOKEN,
   buildWalletLinkMessage,
   deriveProgramAddresses,
@@ -19,16 +18,18 @@ import {
   verifyTransactionStatus,
   verifyWalletSignature,
 } from "../utils/solanaService.js";
+import { getPointsPerToken } from "../utils/conversionRate.js";
 
 // GET /api/wallet/summary - points, token balance, linked Solana wallet & Devnet status
 export const getWalletSummary = async (req, res) => {
   try {
-    const [user, totalScans, tickets, recentClaims, programOverview] = await Promise.all([
+    const [user, totalScans, tickets, recentClaims, programOverview, pointsPerToken] = await Promise.all([
       User.findById(req.userId),
       Scan.countDocuments({ user: req.userId, status: "valid" }),
       LotteryTicket.countDocuments({ user: req.userId }),
       RewardClaim.find({ user: req.userId }).sort({ createdAt: -1 }).limit(15),
       getProgramOverview(),
+      getPointsPerToken(),
     ]);
 
     let onChainBalance = null;
@@ -42,7 +43,7 @@ export const getWalletSummary = async (req, res) => {
       tokenBalance: user.tokenBalance,
       totalRecycled: totalScans,
       lotteryTickets: tickets,
-      pointsPerToken: POINTS_PER_TOKEN,
+      pointsPerToken,
       recyclerId: user.recyclerId,
       walletAddress: user.walletAddress || null,
       walletVerifiedAt: user.walletVerifiedAt || null,
@@ -99,7 +100,7 @@ export const linkWallet = async (req, res) => {
     const cleanAddress = walletAddress.trim();
     const user = await User.findById(req.userId);
 
-    if (!signature) {
+    if (typeof signature !== "string" || !signature.trim()) {
       return res.status(400).json({ message: "Wallet signature is required to verify ownership." });
     }
 
@@ -111,7 +112,7 @@ export const linkWallet = async (req, res) => {
       userId: req.userId.toString(),
       walletAddress: cleanAddress,
       nonce: user.walletAuthNonce,
-      signatureBase58: signature,
+      signatureBase58: signature.trim(),
     });
 
     if (!isValidSig) {
@@ -167,16 +168,19 @@ export const unlinkWallet = async (req, res) => {
   }
 };
 
-// POST /api/wallet/convert - turn points into T2T SPL tokens on Solana (100 points = 1 T2T)
+// POST /api/wallet/convert - turn points into T2T SPL tokens on Solana (admin-configured rate)
 export const convertPoints = async (req, res) => {
   try {
-    const user = await User.findById(req.userId);
-    if (user.points < POINTS_PER_TOKEN) {
-      return res.status(400).json({ message: `You need at least ${POINTS_PER_TOKEN} points to convert.` });
+    const [user, pointsPerToken] = await Promise.all([
+      User.findById(req.userId),
+      getPointsPerToken(),
+    ]);
+    if (!user || user.points < pointsPerToken) {
+      return res.status(400).json({ message: `You need at least ${pointsPerToken} points to convert.` });
     }
 
-    const tokensEarned = Math.floor(user.points / POINTS_PER_TOKEN);
-    const pointsSpent = tokensEarned * POINTS_PER_TOKEN;
+    const tokensEarned = Math.floor(user.points / pointsPerToken);
+    const pointsSpent = tokensEarned * pointsPerToken;
     const amountBaseUnits = BigInt(tokensEarned) * BASE_UNITS_PER_TOKEN;
 
     const { configPda } = deriveProgramAddresses();
@@ -207,7 +211,7 @@ export const convertPoints = async (req, res) => {
       const ensured = await ensureCampaignOnChain({
         campaignCode,
         name: "T2T Points Conversion",
-        defaultRewardPoints: POINTS_PER_TOKEN,
+        defaultRewardPoints: pointsPerToken,
         maxTotalTokens: 0,
       });
       const claimKey = `convert:${user._id.toString()}:${crypto.randomUUID()}`;
@@ -247,6 +251,7 @@ export const convertPoints = async (req, res) => {
       newPoints: updatedUser.points,
       newTokenBalance: updatedUser.tokenBalance,
       tokensEarned,
+      pointsPerToken,
       destination: destinationType,
       recipientWallet,
       txHash,
@@ -276,8 +281,11 @@ export const getRewardClaims = async (req, res) => {
 export const getSolanaTxStatus = async (req, res) => {
   try {
     const { signature } = req.params;
-    const status = await verifyTransactionStatus(signature);
-    res.status(200).json({ success: true, signature, ...status });
+    if (typeof signature !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature.trim())) {
+      return res.status(400).json({ message: "Invalid Solana transaction signature." });
+    }
+    const status = await verifyTransactionStatus(signature.trim());
+    res.status(200).json({ success: true, signature: signature.trim(), ...status });
   } catch (error) {
     res.status(500).json({ message: "Could not verify transaction status" });
   }

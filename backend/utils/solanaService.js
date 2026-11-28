@@ -148,14 +148,37 @@ export function deriveClaimReceiptPda(campaignPda, claimKey) {
   };
 }
 
-function parseKeypairInput(rawSecret, filePath) {
-  if (rawSecret && rawSecret.trim()) {
-    const trimmed = rawSecret.trim();
-    if (trimmed.startsWith("[")) {
-      return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(trimmed)));
-    }
-    return Keypair.fromSecretKey(bs58.decode(trimmed));
+function tryParseInlineKeypair(candidate) {
+  if (!candidate || typeof candidate !== "string") return null;
+  const trimmed = candidate.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith("[")) {
+    return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(trimmed)));
   }
+
+  // Raw base58 private key pasted into an env var (avoid confusing with file paths containing / or .json)
+  if (!trimmed.includes("/") && !trimmed.includes("\\") && !trimmed.endsWith(".json")) {
+    try {
+      const decoded = bs58.decode(trimmed);
+      if (decoded.length === 64) {
+        return Keypair.fromSecretKey(decoded);
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+function parseKeypairInput(rawSecret, filePath) {
+  const fromRaw = tryParseInlineKeypair(rawSecret);
+  if (fromRaw) return fromRaw;
+
+  const fromEnvAsSecret = tryParseInlineKeypair(filePath);
+  if (fromEnvAsSecret) return fromEnvAsSecret;
+
   if (filePath && filePath.trim()) {
     const expanded = filePath.trim().replace(/^~/, process.env.HOME || "");
     const resolved = path.isAbsolute(expanded)
@@ -389,6 +412,45 @@ export async function initializeProgramOnChain() {
     mintAddress: mintPda.toBase58(),
     mintAuthorityPda: mintAuthorityPda.toBase58(),
     treasuryTokenAccount: treasuryTokenAccount.toBase58(),
+  };
+}
+
+export async function updateConfigOnChain({
+  newAdmin = null,
+  newRewardSigner = null,
+  newPointsPerToken = null,
+  paused = null,
+}) {
+  const adminKp = getAdminKeypair();
+  if (!adminKp) {
+    throw new Error("Admin keypair is not configured on this server.");
+  }
+
+  const program = getSignedProgram(adminKp);
+  const { configPda } = deriveProgramAddresses();
+
+  const txSignature = await program.methods
+    .updateConfig(
+      newAdmin ? new PublicKey(newAdmin) : null,
+      newRewardSigner ? new PublicKey(newRewardSigner) : null,
+      newPointsPerToken !== null && newPointsPerToken !== undefined
+        ? new BN(Math.floor(Number(newPointsPerToken)))
+        : null,
+      paused
+    )
+    .accounts({
+      admin: adminKp.publicKey,
+      config: configPda,
+    })
+    .signers([adminKp])
+    .rpc();
+
+  await confirmSignature(txSignature);
+
+  return {
+    txSignature,
+    explorerUrl: getExplorerTxUrl(txSignature),
+    configPda: configPda.toBase58(),
   };
 }
 

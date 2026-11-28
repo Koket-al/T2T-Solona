@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuthStore, api } from "../store/authStore";
 import toast from "react-hot-toast";
 import { Recycle } from "lucide-react";
@@ -11,23 +11,40 @@ const DashboardPage = () => {
   const [manualCode, setManualCode] = useState("");
   const [status, setStatus] = useState("");
   const [isConverting, setIsConverting] = useState(false);
+  const [pointsPerToken, setPointsPerToken] = useState(100);
+
+  useEffect(() => {
+    api.get("/rewards/conversion-rate")
+      .then((res) => {
+        if (res.data?.pointsPerToken) setPointsPerToken(res.data.pointsPerToken);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleClaim = async (e) => {
     e.preventDefault();
     try {
       const res = await api.post("/rewards/scan", { hash: manualCode.toUpperCase() });
       setStatus(`SUCCESS: +${res.data.pointsAdded} points added`);
-      if (user) user.points += res.data.pointsAdded;
-    } catch (err) { setStatus("ERROR: Code not valid"); }
+      useAuthStore.setState((state) => {
+        if (!state.user) return {};
+        const updatedUser = { ...state.user, points: (state.user.points || 0) + res.data.pointsAdded };
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+        return { user: updatedUser };
+      });
+    } catch (err) {
+      setStatus(err.response?.data?.message || "ERROR: Code not valid");
+    }
   };
 
   const handleConvert = async () => {
     setIsConverting(true);
     try {
       const res = await convertPointsToTokens();
+      if (res.pointsPerToken) setPointsPerToken(res.pointsPerToken);
       toast.success(res.message);
     } catch (e) {
-      toast.error(e.response?.data?.message || "You need at least 100 points");
+      toast.error(e.response?.data?.message || `You need at least ${pointsPerToken} points`);
     } finally {
       setIsConverting(false);
     }
@@ -57,7 +74,7 @@ const DashboardPage = () => {
               {isConverting ? "CONVERTING..." : "TURN POINTS INTO T2T TOKENS"}
             </button>
             <p style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.72rem', marginTop: '10px', textAlign: 'center', fontWeight: 700, letterSpacing: '0.6px' }}>
-              100 points = 1 T2T token
+              {pointsPerToken} {pointsPerToken === 1 ? "point" : "points"} = 1 T2T token
             </p>
           </motion.div>
 

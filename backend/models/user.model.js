@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -20,7 +21,7 @@ const userSchema = new mongoose.Schema(
     recyclerId: {
       type: String,
       unique: true,
-      default: () => "T2T-" + Math.floor(1000 + Math.random() * 9000),
+      default: () => "T2T-" + crypto.randomInt(1000, 10000),
     },
 
     // Password Recovery

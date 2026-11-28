@@ -3,10 +3,12 @@ import dotenv from "dotenv";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import fs from "fs";
 import path from "path";
 
 import { connectDB } from "./db/connectDB.js";
+import { sanitizeInput } from "./middleware/sanitizeInput.js";
+import { globalLimiter } from "./middleware/rateLimiters.js";
 import authRoutes from "./routes/auth.route.js";
 import scanRoutes from "./routes/scan.routes.js"; // Main rewards + safety + conversion
 import marketplaceRoutes from "./routes/marketplace.routes.js";
@@ -20,21 +22,35 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const __dirname = path.resolve();
 
+// Required behind Render / reverse proxies so rate limiters read real client IPs
+app.set("trust proxy", 1);
+
 app.use(helmet());
 // 1mb allows admins to upload compressed images embedded as data URIs
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
+app.use(sanitizeInput);
+app.use(globalLimiter);
 
-const limiter = rateLimit({
-  windowMs: 1 * 60 * 1000, 
-  max: 100, 
-  message: "Rate limit exceeded",
-});
-app.use(limiter);
+const normalizeOrigin = (url) => (url ? String(url).trim().replace(/\/+$/, "") : null);
+const allowedOrigins = Array.from(
+  new Set(
+    [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173",
+      normalizeOrigin(process.env.FRONTEND_URL),
+      normalizeOrigin(process.env.CLIENT_URL),
+    ].filter(Boolean)
+  )
+);
 
-const allowedOrigins = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.FRONTEND_URL];
 const corsOptions = {
-  origin: allowedOrigins,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+      return callback(null, true);
+    }
+    return callback(new Error("CORS policy: origin not allowed"));
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -43,7 +59,7 @@ const corsOptions = {
 app.use(cors(corsOptions));
 app.options(/(.*)/, cors(corsOptions));
 
-// --- 🚀 ROUTES FIX ---
+// --- 🚀 ROUTES ---
 app.use("/api/auth", authRoutes);
 app.use("/api/rewards", scanRoutes); // Rewards, safety check and points conversion
 app.use("/api/marketplace", marketplaceRoutes);
@@ -51,13 +67,17 @@ app.use("/api/lottery", lotteryRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/admin", adminRoutes);
 
-app.get("/", (req, res) => res.json({ status: "T2T Server Online" }));
+app.get("/", (_req, res) => res.json({ status: "T2T Server Online" }));
 
-if (process.env.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "/frontend/dist")));
-  app.get("*", (req, res) => res.sendFile(path.resolve(__dirname, "frontend", "dist", "index.html")));
+const frontendDistPath = path.join(__dirname, "frontend", "dist");
+const frontendIndexPath = path.join(frontendDistPath, "index.html");
+if (process.env.NODE_ENV === "production" && fs.existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get("/{*path}", (_req, res) => res.sendFile(frontendIndexPath));
 }
 
-connectDB().then(() => {
+connectDB()
+  .then(() => {
     app.listen(PORT, () => console.log(`T2T Server active on port ${PORT}`));
-}).catch((err) => console.error("DB connection failed:", err));
+  })
+  .catch((err) => console.error("DB connection failed:", err));

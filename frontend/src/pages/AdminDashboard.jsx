@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { useAuthStore, api } from "../store/authStore";
 import {
-  Globe, Cpu, Terminal, History, FileDown
+  Globe, Cpu, Terminal, History, FileDown, ArrowRightLeft
 } from "lucide-react";
 import toast from "react-hot-toast";
 import AdminSidebar from "../components/AdminSidebar";
@@ -13,6 +13,9 @@ const AdminDashboard = () => {
 
   const [isGenerating, setIsGenerating] = useState(false);
   const [batches, setBatches] = useState([]);
+  const [conversionRate, setConversionRate] = useState(100);
+  const [rateInput, setRateInput] = useState("100");
+  const [isSavingRate, setIsSavingRate] = useState(false);
 
   // Form State
   const [form, setForm] = useState({
@@ -29,6 +32,42 @@ const AdminDashboard = () => {
         setBatches(res.data.batches);
     } catch (err) {
         console.error("Ledger Node Offline");
+    }
+  };
+
+  const fetchConversionRate = async () => {
+    try {
+      const res = await api.get("/admin/conversion-rate");
+      if (res.data?.pointsPerToken) {
+        setConversionRate(res.data.pointsPerToken);
+        setRateInput(String(res.data.pointsPerToken));
+      }
+    } catch (err) {
+      console.error("Could not load conversion rate");
+    }
+  };
+
+  useEffect(() => {
+    fetchHistory();
+    fetchConversionRate();
+  }, []);
+
+  const handleSaveRate = async (e) => {
+    e.preventDefault();
+    const numericRate = Number.parseInt(rateInput, 10);
+    if (!Number.isInteger(numericRate) || numericRate < 1 || numericRate > 1000000) {
+      return toast.error("Enter a whole number between 1 and 1,000,000");
+    }
+    setIsSavingRate(true);
+    try {
+      const res = await api.put("/admin/conversion-rate", { pointsPerToken: numericRate });
+      setConversionRate(res.data.pointsPerToken);
+      setRateInput(String(res.data.pointsPerToken));
+      toast.success(res.data.message || "Conversion rate updated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not update conversion rate");
+    } finally {
+      setIsSavingRate(false);
     }
   };
 
@@ -191,6 +230,42 @@ const AdminDashboard = () => {
                <button type="submit" disabled={isGenerating} className="convert-btn-ultra" style={{ gridColumn: 'span 2', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
                  {isGenerating ? "MAKING YOUR CODES..." : "CREATE BOTTLE CODES"}
                </button>
+            </form>
+          </motion.div>
+
+          {/* CONVERSION RATE CONTROL */}
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 }} className="grid-card" style={{ gridColumn: 'span 2' }}>
+            <div className="card-header-flex">
+              <h3>Token Conversion Rate</h3>
+              <ArrowRightLeft size={18} style={{ color: 'var(--green-600)' }} />
+            </div>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', marginBottom: '18px' }}>
+              Control how many recycling points equal <strong>1 T2T token</strong>. Currently:{" "}
+              <strong style={{ color: 'var(--green-700)' }}>{conversionRate} points = 1 T2T</strong>.
+            </p>
+            <form onSubmit={handleSaveRate} style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div style={{ flex: '1 1 240px' }}>
+                <label style={labelStyle}>Points per 1 T2T Token</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={1000000}
+                  style={inputStyle}
+                  onFocus={focusHandler}
+                  onBlur={blurHandler}
+                  value={rateInput}
+                  onChange={(e) => setRateInput(e.target.value)}
+                  placeholder="e.g. 100"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSavingRate}
+                className="table-action-btn"
+                style={{ padding: '14px 24px', fontSize: '0.82rem', fontWeight: 800 }}
+              >
+                {isSavingRate ? "SAVING..." : "SAVE CONVERSION RATE"}
+              </button>
             </form>
           </motion.div>
 

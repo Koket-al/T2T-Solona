@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import QrCode from "../models/QrCode.js";
 import { User } from "../models/user.model.js";
 import MarketplaceItem from "../models/MarketplaceItem.js";
@@ -5,6 +6,8 @@ import Order from "../models/Order.js";
 import LotteryPrize from "../models/LotteryPrize.js";
 import LotteryTicket from "../models/LotteryTicket.js";
 import crypto from "crypto";
+import { getPointsPerToken, updatePointsPerToken } from "../utils/conversionRate.js";
+import { getProgramOverview } from "../utils/solanaService.js";
 
 /* ══════════════════════════════════════════════════════
    IMAGE VALIDATION (uploaded images stored in the DB)
@@ -33,11 +36,26 @@ const validateImageInput = (value) => {
 export const generateBatch = async (req, res) => {
     try {
       const { count, batchId, expDate, ingredients } = req.body;
+      const parsedCount = Number.parseInt(count, 10);
+      if (!Number.isInteger(parsedCount) || parsedCount < 1 || parsedCount > 5000) {
+        return res.status(400).json({ message: "Bottle count must be a whole number between 1 and 5000." });
+      }
+      if (typeof batchId !== "string" || !batchId.trim() || batchId.trim().length > 100) {
+        return res.status(400).json({ message: "Please provide a valid batch name." });
+      }
+      if (typeof expDate !== "string" || Number.isNaN(new Date(expDate).getTime())) {
+        return res.status(400).json({ message: "Please provide a valid expiry date." });
+      }
+      if (typeof ingredients !== "string" || !ingredients.trim()) {
+        return res.status(400).json({ message: "Please provide product ingredients." });
+      }
 
+      const cleanBatchId = batchId.trim();
+      const cleanIngredients = ingredients.trim();
       const codes = [];
       const charset = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-      for (let i = 0; i < parseInt(count); i++) {
+      for (let i = 0; i < parsedCount; i++) {
         // --- CAP Hash (Consumer loyalty) ---
         let capHash = "";
         const randomCap = crypto.randomBytes(8);
@@ -50,15 +68,15 @@ export const generateBatch = async (req, res) => {
 
         codes.push({
           hash: capHash, rewardPoints: 10, isActive: true, expiresAt: new Date(expDate),
-          batchNumber: batchId, mfgDate: new Date().toISOString().split('T')[0],
-          expDate, ingredients, isConformityApproved: true,
+          batchNumber: cleanBatchId, mfgDate: new Date().toISOString().split('T')[0],
+          expDate, ingredients: cleanIngredients, isConformityApproved: true,
           codeType: "CAP"
         });
 
         codes.push({
             hash: bodyHash, rewardPoints: 20, isActive: true, expiresAt: new Date(expDate),
-            batchNumber: batchId, mfgDate: new Date().toISOString().split('T')[0],
-            expDate, ingredients, isConformityApproved: true,
+            batchNumber: cleanBatchId, mfgDate: new Date().toISOString().split('T')[0],
+            expDate, ingredients: cleanIngredients, isConformityApproved: true,
             codeType: "BODY"
         });
       }
@@ -67,7 +85,7 @@ export const generateBatch = async (req, res) => {
 
       res.status(201).json({
         success: true,
-        message: `Done! ${count} bottle code pairs (${count * 2} codes total) have been created.`,
+        message: `Done! ${parsedCount} bottle code pairs (${parsedCount * 2} codes total) have been created.`,
       });
 
     } catch (error) {
@@ -99,7 +117,10 @@ export const getBatchHistory = async (req, res) => {
 export const exportBatch = async (req, res) => {
   try {
     const { batchId } = req.params;
-    const codes = await QrCode.find({ batchNumber: batchId }).select("hash codeType -_id");
+    if (typeof batchId !== "string" || !batchId.trim()) {
+      return res.status(400).json({ message: "Invalid batch ID" });
+    }
+    const codes = await QrCode.find({ batchNumber: batchId.trim() }).select("hash codeType -_id");
 
     const codeList = codes.map(c => `[${c.codeType}] ${c.hash}`).join("\n");
 
@@ -112,6 +133,41 @@ export const exportBatch = async (req, res) => {
 export const unlockAdminPanel = async (req, res) => {
     // The license paywall was removed. Admins are checked by role only.
     res.status(200).json({ success: true, message: "Admin tools are ready." });
+};
+
+export const getConversionRateAdmin = async (_req, res) => {
+  try {
+    const [pointsPerToken, overview] = await Promise.all([
+      getPointsPerToken(),
+      getProgramOverview().catch(() => null),
+    ]);
+    res.status(200).json({
+      success: true,
+      pointsPerToken,
+      onChainPointsPerToken: overview?.pointsPerToken ?? null,
+    });
+  } catch (error) {
+    console.error("getConversionRateAdmin error:", error);
+    res.status(500).json({ message: "Failed to load conversion rate" });
+  }
+};
+
+export const updateConversionRateAdmin = async (req, res) => {
+  try {
+    const { pointsPerToken } = req.body;
+    const result = await updatePointsPerToken(pointsPerToken, req.userId);
+    res.status(200).json({
+      success: true,
+      ...result,
+      message: result.syncedOnChain
+        ? `Conversion rate saved: ${result.pointsPerToken} points = 1 T2T (updated on-chain too).`
+        : `Conversion rate saved: ${result.pointsPerToken} points = 1 T2T.`,
+    });
+  } catch (error) {
+    const msg = error?.message || "Failed to update conversion rate";
+    const status = msg.includes("Conversion rate must be") ? 400 : 500;
+    res.status(status).json({ message: msg });
+  }
 };
 
 /* ══════════════════════════════════════════════════════
@@ -130,22 +186,27 @@ export const getShopItemsAdmin = async (req, res) => {
 export const createShopItem = async (req, res) => {
   try {
     const { name, price, image, stock, pickupLocation, deliveryFee } = req.body;
+    const numPrice = Number(price);
+    const numStock = stock === undefined ? 0 : Number(stock);
 
-    if (!name || !price) {
-      return res.status(400).json({ message: "Name and price are required." });
+    if (typeof name !== "string" || !name.trim() || !Number.isFinite(numPrice) || numPrice < 1) {
+      return res.status(400).json({ message: "Valid product name and positive price are required." });
+    }
+    if (!Number.isFinite(numStock) || numStock < 0) {
+      return res.status(400).json({ message: "Stock must be 0 or greater." });
     }
     const imageError = validateImageInput(image);
     if (imageError) return res.status(400).json({ message: imageError });
 
     const item = await MarketplaceItem.create({
-      name,
-      price: Number(price),
+      name: name.trim(),
+      price: numPrice,
       image,
-      stock: Number(stock) || 0,
-      pickupLocation: (pickupLocation || "").trim(),
+      stock: numStock,
+      pickupLocation: typeof pickupLocation === "string" ? pickupLocation.trim() : "",
       deliveryFee: Math.max(0, Number(deliveryFee) || 0),
     });
-    res.status(201).json({ success: true, message: `Product "${name}" added to the marketplace.`, item });
+    res.status(201).json({ success: true, message: `Product "${item.name}" added to the marketplace.`, item });
   } catch (error) {
     console.error("createShopItem error:", error);
     res.status(500).json({ message: "Failed to add product" });
@@ -155,6 +216,9 @@ export const createShopItem = async (req, res) => {
 export const updateShopItem = async (req, res) => {
   try {
     const { id } = req.params;
+    if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid product ID" });
+    }
     const { name, price, image, stock, isActive, pickupLocation, deliveryFee } = req.body;
 
     const item = await MarketplaceItem.findById(id);
@@ -206,6 +270,9 @@ export const updateShopItem = async (req, res) => {
 export const deleteShopItem = async (req, res) => {
   try {
     const { id } = req.params;
+    if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid product ID" });
+    }
     const item = await MarketplaceItem.findByIdAndDelete(id);
     if (!item) return res.status(404).json({ message: "Product not found" });
 
@@ -252,6 +319,9 @@ export const getShopOrdersAdmin = async (req, res) => {
 export const updateShopOrderStatusAdmin = async (req, res) => {
   try {
     const { id } = req.params;
+    if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid order ID" });
+    }
     const { status } = req.body;
 
     const allowed = ["ready", "preparing", "delivering", "completed", "cancelled"];
@@ -292,15 +362,16 @@ export const getLotteryPrizesAdmin = async (req, res) => {
 export const createLotteryPrize = async (req, res) => {
   try {
     const { name, ticketPrice, image } = req.body;
+    const numTicketPrice = Number(ticketPrice);
 
-    if (!name || !ticketPrice) {
-      return res.status(400).json({ message: "Name and ticket price are required." });
+    if (typeof name !== "string" || !name.trim() || !Number.isFinite(numTicketPrice) || numTicketPrice < 1) {
+      return res.status(400).json({ message: "Valid prize name and positive ticket price are required." });
     }
     const imageError = validateImageInput(image);
     if (imageError) return res.status(400).json({ message: imageError });
 
-    const prize = await LotteryPrize.create({ name, ticketPrice: Number(ticketPrice), image });
-    res.status(201).json({ success: true, message: `Prize "${name}" added to the lottery.`, prize });
+    const prize = await LotteryPrize.create({ name: name.trim(), ticketPrice: numTicketPrice, image });
+    res.status(201).json({ success: true, message: `Prize "${prize.name}" added to the lottery.`, prize });
   } catch (error) {
     console.error("createLotteryPrize error:", error);
     res.status(500).json({ message: "Failed to add prize" });
@@ -310,17 +381,29 @@ export const createLotteryPrize = async (req, res) => {
 export const updateLotteryPrize = async (req, res) => {
   try {
     const { id } = req.params;
+    if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid prize ID" });
+    }
     const { name, ticketPrice, image, isActive } = req.body;
 
     const updates = {};
-    if (name !== undefined) updates.name = name;
-    if (ticketPrice !== undefined) updates.ticketPrice = Number(ticketPrice);
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) return res.status(400).json({ message: "Invalid prize name." });
+      updates.name = name.trim();
+    }
+    if (ticketPrice !== undefined) {
+      const numTicketPrice = Number(ticketPrice);
+      if (!Number.isFinite(numTicketPrice) || numTicketPrice < 1) {
+        return res.status(400).json({ message: "Ticket price must be at least 1 T2T token." });
+      }
+      updates.ticketPrice = numTicketPrice;
+    }
     if (image !== undefined) {
       const imageError = validateImageInput(image);
       if (imageError) return res.status(400).json({ message: imageError });
       updates.image = image;
     }
-    if (isActive !== undefined) updates.isActive = isActive;
+    if (isActive !== undefined) updates.isActive = Boolean(isActive);
 
     const prize = await LotteryPrize.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
     if (!prize) return res.status(404).json({ message: "Prize not found" });
@@ -335,6 +418,9 @@ export const updateLotteryPrize = async (req, res) => {
 export const deleteLotteryPrize = async (req, res) => {
   try {
     const { id } = req.params;
+    if (typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid prize ID" });
+    }
     const prize = await LotteryPrize.findByIdAndDelete(id);
     if (!prize) return res.status(404).json({ message: "Prize not found" });
 

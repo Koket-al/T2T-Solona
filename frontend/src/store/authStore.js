@@ -35,9 +35,9 @@ export const useAuthStore = create((set) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await api.post("/auth/signup", { email, password, name });
-      if (res.data.token) localStorage.setItem("token", res.data.token);
+      localStorage.removeItem("token");
       localStorage.setItem("user", JSON.stringify(res.data.user));
-      set({ user: res.data.user, isAuthenticated: true, isLoading: false });
+      set({ user: res.data.user, isAuthenticated: false, isLoading: false });
       return res.data;
     } catch (err) {
       set({ error: err.response?.data?.message || "Signup failed", isLoading: false });
@@ -63,9 +63,10 @@ export const useAuthStore = create((set) => ({
     set({ isLoading: true, error: null });
     try {
       const res = await api.post("/auth/verify-email", { code });
+      if (res.data.token) localStorage.setItem("token", res.data.token);
       const updatedUser = { ...res.data.user, isVerified: true };
       localStorage.setItem("user", JSON.stringify(updatedUser));
-      set({ user: updatedUser, isLoading: false, message: "Email verified!" });
+      set({ user: updatedUser, isAuthenticated: Boolean(res.data.token || localStorage.getItem("token")), isLoading: false, message: "Email verified!" });
       return res.data;
     } catch (err) {
       set({ error: err.response?.data?.message || "Verification failed", isLoading: false });

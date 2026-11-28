@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import mongoose from "mongoose";
 import { User } from "../models/user.model.js";
 import MarketplaceItem from "../models/MarketplaceItem.js";
 import Order from "../models/Order.js";
@@ -24,19 +25,26 @@ export const unlockMarketplace = async (req, res) => {
 };
 
 /*
- * Buy a product:
+ * Buy a product atomically:
  *  1. Atomically decrement stock (prevents double-selling).
- *  2. Charge the buyer: item price + delivery fee (delivery only).
- *  3. Create an Order — the product now WAITS AT THE STORE for the buyer
- *     (status "ready") or starts being prepared for delivery.
- *  When stock hits 0 the product stays visible in the shop as SOLD OUT
- *  (in-store collection point for anyone who already bought).
+ *  2. Atomically charge the buyer: item price + delivery fee (prevents double-spend races).
+ *  3. Create an Order, rolling back both updates if persistence fails.
  */
 export const purchaseItem = async (req, res) => {
+  let stockDecremented = false;
+  let balanceDeducted = false;
+  let itemIdClean = null;
+  let totalCost = 0;
+
   try {
     const { itemId, fulfilment, deliveryAddress } = req.body;
 
-    const item = await MarketplaceItem.findById(itemId);
+    if (typeof itemId !== "string" || !mongoose.Types.ObjectId.isValid(itemId)) {
+      return res.status(400).json({ message: "Invalid product ID." });
+    }
+    itemIdClean = itemId;
+
+    const item = await MarketplaceItem.findById(itemIdClean);
     if (!item || !item.isActive) {
       return res.status(404).json({ message: "Product not found or unavailable." });
     }
@@ -47,9 +55,8 @@ export const purchaseItem = async (req, res) => {
 
     const wantsDelivery = fulfilment === "delivery";
     if (wantsDelivery) {
-      const addr = (deliveryAddress || "").trim();
-      if (addr.length < 10) {
-        return res.status(400).json({ message: "Please enter a full delivery address (at least 10 characters)." });
+      if (typeof deliveryAddress !== "string" || deliveryAddress.trim().length < 10 || deliveryAddress.trim().length > 300) {
+        return res.status(400).json({ message: "Please enter a full delivery address (10-300 characters)." });
       }
     }
     if (!wantsDelivery && fulfilment !== "pickup") {
@@ -57,31 +64,40 @@ export const purchaseItem = async (req, res) => {
     }
 
     const deliveryFee = wantsDelivery ? item.deliveryFee || 0 : 0;
-    const totalCost = item.price + deliveryFee;
+    totalCost = item.price + deliveryFee;
 
-    const user = await User.findById(req.userId);
-    if (user.tokenBalance < totalCost) {
+    // 1. Atomic stock decrement
+    const updatedItem = await MarketplaceItem.findOneAndUpdate(
+      { _id: itemIdClean, isActive: true, stock: { $gt: 0 } },
+      { $inc: { stock: -1, soldCount: 1 } },
+      { new: true }
+    );
+    if (!updatedItem) {
+      return res.status(409).json({ message: "Someone just bought the last one. Try another item." });
+    }
+    stockDecremented = true;
+
+    // 2. Atomic token balance deduction (prevents concurrent double-spending)
+    const updatedUser = await User.findOneAndUpdate(
+      { _id: req.userId, tokenBalance: { $gte: totalCost } },
+      { $inc: { tokenBalance: -totalCost } },
+      { new: true }
+    );
+    if (!updatedUser) {
+      await MarketplaceItem.updateOne(
+        { _id: itemIdClean },
+        { $inc: { stock: 1, soldCount: -1 } }
+      );
+      stockDecremented = false;
       return res.status(400).json({
         message: wantsDelivery && deliveryFee > 0
           ? `You need ${totalCost} T2T tokens (${item.price} for the product + ${deliveryFee} delivery). Convert your points first.`
           : "Not enough T2T tokens. Convert your points first.",
       });
     }
+    balanceDeducted = true;
 
-    // Atomic decrement with stock guard - prevents double-selling
-    const updated = await MarketplaceItem.findOneAndUpdate(
-      { _id: itemId, stock: { $gt: 0 } },
-      { $inc: { stock: -1, soldCount: 1 } },
-      { new: true }
-    );
-    if (!updated) {
-      return res.status(409).json({ message: "Someone just bought the last one. Try another item." });
-    }
-
-    user.tokenBalance -= totalCost;
-    await user.save();
-
-    // The product now waits at the store (or enters delivery prep)
+    // 3. Create Order snapshot
     const order = await Order.create({
       item: item._id,
       buyer: req.userId,
@@ -90,7 +106,7 @@ export const purchaseItem = async (req, res) => {
       pricePaid: item.price,
       deliveryFeePaid: deliveryFee,
       fulfilment: wantsDelivery ? "delivery" : "pickup",
-      deliveryAddress: wantsDelivery ? (deliveryAddress || "").trim() : "",
+      deliveryAddress: wantsDelivery ? deliveryAddress.trim() : "",
       pickupLocation: item.pickupLocation || "",
       status: wantsDelivery ? "preparing" : "ready",
       pickupCode: crypto.randomBytes(3).toString("hex").toUpperCase(),
@@ -109,7 +125,7 @@ export const purchaseItem = async (req, res) => {
     res.status(200).json({
       success: true,
       message,
-      newTokenBalance: user.tokenBalance,
+      newTokenBalance: updatedUser.tokenBalance,
       order: {
         id: order._id,
         status: order.status,
@@ -119,6 +135,15 @@ export const purchaseItem = async (req, res) => {
       },
     });
   } catch (error) {
+    if (balanceDeducted && totalCost > 0) {
+      await User.updateOne({ _id: req.userId }, { $inc: { tokenBalance: totalCost } }).catch(() => {});
+    }
+    if (stockDecremented && itemIdClean) {
+      await MarketplaceItem.updateOne(
+        { _id: itemIdClean },
+        { $inc: { stock: 1, soldCount: -1 } }
+      ).catch(() => {});
+    }
     console.error("purchaseItem error:", error);
     res.status(500).json({ message: "Could not complete the purchase" });
   }
@@ -126,7 +151,6 @@ export const purchaseItem = async (req, res) => {
 
 /* ── MY ORDERS (buyer) ─────────────────────────────────────── */
 
-// List the buyer's orders, newest first
 export const getMyOrders = async (req, res) => {
   try {
     const orders = await Order.find({ buyer: req.userId }).sort({ createdAt: -1 });
@@ -137,13 +161,12 @@ export const getMyOrders = async (req, res) => {
   }
 };
 
-/*
- * Buyer confirms they got the product (picked it up at the store with
- * their pickup code, or received the delivery). This completes the order.
- */
 export const completeOrder = async (req, res) => {
   try {
     const { orderId } = req.params;
+    if (typeof orderId !== "string" || !mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({ message: "Invalid order ID." });
+    }
 
     const order = await Order.findOne({ _id: orderId, buyer: req.userId });
     if (!order) return res.status(404).json({ message: "Order not found." });

@@ -23,10 +23,13 @@ import lotteryRoutes from "../backend/routes/lottery.routes.js";
 import { User } from "../backend/models/user.model.js";
 import QrCode from "../backend/models/QrCode.js";
 import RewardClaim from "../backend/models/RewardClaim.js";
+import MarketplaceItem from "../backend/models/MarketplaceItem.js";
+import { sanitizeInput } from "../backend/middleware/sanitizeInput.js";
 
 import {
   closeSolanaConnection,
   deriveProgramAddresses,
+  getReadOnlyProgram,
   initializeProgramOnChain,
   submitOrVerifyRewardClaim,
 } from "../backend/utils/solanaService.js";
@@ -116,6 +119,7 @@ test("Backend API + MongoDB + Solana Anchor integration (original off-chain flow
     const app = express();
     app.use(express.json());
     app.use(cookieParser());
+    app.use(sanitizeInput);
     app.use("/api/auth", authRoutes);
     app.use("/api/rewards", scanRoutes);
     app.use("/api/wallet", walletRoutes);
@@ -261,6 +265,100 @@ test("Backend API + MongoDB + Solana Anchor integration (original off-chain flow
       const lotteryRes = await apiCall("/api/lottery/items", "GET", null, custodialToken);
       assert.equal(lotteryRes.status, 200);
       assert.equal(lotteryRes.data.hasAccess, true);
+    });
+
+    await t.test("Admin controls points-to-T2T conversion rate and non-admin is blocked", async () => {
+      const deniedRes = await apiCall("/api/admin/conversion-rate", "PUT", { pointsPerToken: 10 }, userToken);
+      assert.equal(deniedRes.status, 403);
+
+      const updateRes = await apiCall("/api/admin/conversion-rate", "PUT", { pointsPerToken: 10 }, adminToken);
+      assert.equal(updateRes.status, 200);
+      assert.equal(updateRes.data.pointsPerToken, 10);
+      assert.equal(updateRes.data.syncedOnChain, true);
+
+      const rateRes = await apiCall("/api/rewards/conversion-rate", "GET", null, userToken);
+      assert.equal(rateRes.status, 200);
+      assert.equal(rateRes.data.pointsPerToken, 10);
+
+      const onChainProg = getReadOnlyProgram();
+      const { configPda } = deriveProgramAddresses();
+      const onChainCfg = await onChainProg.account.programConfig.fetch(configPda);
+      assert.equal(onChainCfg.pointsPerToken.toNumber(), 10);
+
+      const fastUser = await User.create({
+        email: "fastrate@t2t.eco",
+        password: "hashed-placeholder",
+        name: "Fast Rate User",
+        role: "user",
+        isVerified: true,
+        points: 10,
+      });
+      const fastToken = jwt.sign({ userId: fastUser._id }, process.env.JWT_SECRET);
+      const convRes = await apiCall("/api/wallet/convert", "POST", null, fastToken);
+      assert.equal(convRes.status, 200);
+      assert.equal(convRes.data.tokensEarned, 1);
+      assert.equal(convRes.data.pointsPerToken, 10);
+
+      await apiCall("/api/admin/conversion-rate", "PUT", { pointsPerToken: 100 }, adminToken);
+    });
+
+    await t.test("Security guards: NoSQL injection, atomic double-spend, Smart Bin preservation, and auth rate limits", async () => {
+      // 1. Smart Bin BODY behavior intentionally preserved
+      const bodyQr = await QrCode.findOne({ batchNumber: "COKE-OFFCHAIN-01", codeType: "BODY", isActive: true });
+      assert.ok(bodyQr);
+      const noBin = await apiCall("/api/rewards/scan", "POST", { hash: bodyQr.hash });
+      assert.equal(noBin.status, 403);
+      const withBin = await apiCall("/api/rewards/scan", "POST", { hash: bodyQr.hash, isAiVerified: true });
+      assert.equal(withBin.status, 200);
+
+      // 2. NoSQL operator injection rejected cleanly without 500
+      const injVerify = await apiCall("/api/auth/verify-email", "POST", { code: { $ne: null } });
+      assert.equal(injVerify.status, 400);
+      const injScan = await apiCall("/api/rewards/scan", "POST", { hash: { $gt: "" } });
+      assert.equal(injScan.status, 400);
+
+      // 3. Concurrent marketplace purchase cannot double-spend balance
+      const item = await MarketplaceItem.create({
+        name: "Concurrent Test Bottle",
+        price: 2,
+        image: "https://example.com/item.png",
+        stock: 5,
+        isActive: true,
+      });
+      const buyer = await User.create({
+        email: "racebuyer@t2t.eco",
+        password: "hashed-placeholder",
+        name: "Race Buyer",
+        role: "user",
+        isVerified: true,
+        tokenBalance: 2,
+      });
+      const buyerToken = jwt.sign({ userId: buyer._id }, process.env.JWT_SECRET);
+
+      const [buy1, buy2] = await Promise.all([
+        apiCall("/api/marketplace/purchase", "POST", { itemId: item._id.toString(), fulfilment: "pickup" }, buyerToken),
+        apiCall("/api/marketplace/purchase", "POST", { itemId: item._id.toString(), fulfilment: "pickup" }, buyerToken),
+      ]);
+      const statuses = [buy1.status, buy2.status].sort();
+      assert.deepEqual(statuses, [200, 400]);
+
+      const reloadedBuyer = await User.findById(buyer._id);
+      const reloadedItem = await MarketplaceItem.findById(item._id);
+      assert.equal(reloadedBuyer.tokenBalance, 0);
+      assert.equal(reloadedItem.stock, 4);
+
+      // 4. Login & Signup rate limits enforce 429 after 10 attempts
+      for (let i = 0; i < 10; i += 1) {
+        await apiCall("/api/auth/login", "POST", { email: "nobody@t2t.eco", password: "wrongpassword" });
+      }
+      const blockedLogin = await apiCall("/api/auth/login", "POST", { email: "nobody@t2t.eco", password: "wrongpassword" });
+      assert.equal(blockedLogin.status, 429);
+
+      for (let i = 0; i < 10; i += 1) {
+        await apiCall("/api/auth/signup", "POST", { email: "bad-email", password: "123", name: "x" });
+      }
+      const blockedSignup = await apiCall("/api/auth/signup", "POST", { email: "bad-email", password: "123", name: "x" });
+      assert.equal(blockedSignup.status, 429);
     });
   } finally {
     await closeSolanaConnection();

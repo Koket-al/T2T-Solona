@@ -4,6 +4,8 @@ import { isAdmin } from "../middleware/isAdmin.js";
 import {
   generateBatch,
   unlockAdminPanel,
+  getConversionRateAdmin,
+  updateConversionRateAdmin,
   getBatchHistory,
   exportBatch,
   // Marketplace products
@@ -20,7 +22,7 @@ import {
   updateLotteryPrize,
   deleteLotteryPrize,
   // Inventory
-  getInventoryStats
+  getInventoryStats,
 } from "../controllers/admin.controller.js";
 
 const router = express.Router();
@@ -30,11 +32,17 @@ const router = express.Router();
  * All routes are protected by JWT verification and Admin role checks.
  */
 
-// 1. Initial Handshake: Check if Admin has a license (402 Gate)
-router.get("/check-status", verifyToken, isAdmin);
+// 1. Initial Handshake: Check Admin session
+router.get("/check-status", verifyToken, isAdmin, (_req, res) => {
+  res.status(200).json({ success: true, isAdmin: true });
+});
 
-// 2. License Provisioning: Verify 1 STX Corporate Payment
+// 2. Admin Panel access (role-based)
 router.post("/unlock-panel", verifyToken, isAdmin, unlockAdminPanel);
+
+// 2b. Points-to-T2T conversion rate management
+router.get("/conversion-rate", verifyToken, isAdmin, getConversionRateAdmin);
+router.put("/conversion-rate", verifyToken, isAdmin, updateConversionRateAdmin);
 
 // 3. Production: Generate linked Cap and Body hashes
 router.post("/generate-batch", verifyToken, isAdmin, generateBatch);

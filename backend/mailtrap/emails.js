@@ -4,6 +4,7 @@ import {
 	VERIFICATION_EMAIL_TEMPLATE,
 } from "./emailTemplates.js";
 import { mailtrapClient, sender } from "./email.config.js";
+import { escapeHtml } from "../middleware/sanitizeInput.js";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -49,7 +50,7 @@ export const sendWelcomeEmail = async (email, name) => {
                     <h1 style="color: white; margin: 0;">Welcome to Our App!</h1>
                 </div>
                 <div style="background-color: #f9f9f9; padding: 20px; border-radius: 0 0 5px 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
-                    <p>Hello ${name},</p>
+                    <p>Hello ${escapeHtml(name)},</p>
                     <p>Welcome to our platform! Your account has been successfully verified.</p>
                     <p>We're excited to have you on board and look forward to serving you.</p>
                     <p>If you have any questions, feel free to reach out to our support team.</p>
@@ -78,8 +79,7 @@ export const sendPasswordResetEmail = async (email, resetURL) => {
 	const recipient = [{ email }];
 
 	try {
-        console.log("Attempting to send password reset email to:", email);
-        console.log("Reset URL:", resetURL);
+        console.log("Attempting to send password reset email");
         
 		const response = await mailtrapClient.send({
 			from: sender,
