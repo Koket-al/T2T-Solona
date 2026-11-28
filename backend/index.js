@@ -26,11 +26,6 @@ const __dirname = path.resolve();
 app.set("trust proxy", 1);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-// 1mb allows admins to upload compressed images embedded as data URIs
-app.use(express.json({ limit: "1mb" }));
-app.use(cookieParser());
-app.use(sanitizeInput);
-app.use(globalLimiter);
 
 const normalizeOrigin = (url) => (url ? String(url).trim().replace(/\/+$/, "") : null);
 const splitOrigins = (val) => (val ? String(val).split(",").map(normalizeOrigin).filter(Boolean) : []);
@@ -66,8 +61,18 @@ const corsOptions = {
   allowedHeaders: ["Content-Type", "Authorization"],
 };
 
+// Apply CORS before body parsing & rate limiting so 400/429 responses always include CORS headers
 app.use(cors(corsOptions));
 app.options(/(.*)/, cors(corsOptions));
+
+app.get("/", (_req, res) => res.json({ status: "T2T Server Online" }));
+app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+
+// 1mb allows admins to upload compressed images embedded as data URIs
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+app.use(sanitizeInput);
+app.use(globalLimiter);
 
 // --- 🚀 ROUTES ---
 app.use("/api/auth", authRoutes);
@@ -76,8 +81,6 @@ app.use("/api/marketplace", marketplaceRoutes);
 app.use("/api/lottery", lotteryRoutes);
 app.use("/api/wallet", walletRoutes);
 app.use("/api/admin", adminRoutes);
-
-app.get("/", (_req, res) => res.json({ status: "T2T Server Online" }));
 
 const frontendDistPath = path.join(__dirname, "frontend", "dist");
 const frontendIndexPath = path.join(frontendDistPath, "index.html");

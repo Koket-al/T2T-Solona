@@ -118,18 +118,20 @@ export const login = async (req, res) => {
         .json({ success: false, message: "Invalid credentials" });
     }
 
-    if (!user.isVerified) {
-      return res.status(400).json({
-        success: false,
-        message: "Please verify your email before logging in",
-      });
-    }
-
     const isPasswordValid = await bcryptjs.compare(password, user.password);
     if (!isPasswordValid) {
       return res
         .status(400)
         .json({ success: false, message: "Invalid credentials" });
+    }
+
+    if (!user.isVerified) {
+      return res.status(400).json({
+        success: false,
+        needsVerification: true,
+        email: user.email,
+        message: "Please verify your email before logging in",
+      });
     }
 
     const token = generateTokenAndSetCookie(res, user._id);
@@ -146,6 +148,51 @@ export const login = async (req, res) => {
   } catch (error) {
     console.error("Login error:", error);
     res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+
+export const resendVerification = async (req, res) => {
+  const { email } = req.body;
+
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ success: false, message: "Please provide a valid email address." });
+  }
+
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: cleanEmail });
+
+    if (!user) {
+      return res.status(200).json({
+        success: true,
+        message: "If an unverified account exists for that email, a new verification code has been sent.",
+      });
+    }
+
+    if (user.isVerified) {
+      return res.status(400).json({
+        success: false,
+        message: "This email is already verified. You can sign in directly.",
+      });
+    }
+
+    const verificationToken = generateSecureCode(6);
+    user.verificationToken = verificationToken;
+    user.verificationTokenExpiresAt = Date.now() + 15 * 60 * 1000;
+    await user.save();
+
+    await sendVerificationEmail(user.email, verificationToken);
+
+    res.status(200).json({
+      success: true,
+      message: "A new 6-digit verification code has been sent to your email.",
+    });
+  } catch (error) {
+    console.error("resendVerification error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not send verification email right now. Please try again shortly.",
+    });
   }
 };
 
@@ -184,7 +231,9 @@ export const verifyEmail = async (req, res) => {
     await user.save();
 
     const token = generateTokenAndSetCookie(res, user._id);
-    await sendWelcomeEmail(user.email, user.name);
+    sendWelcomeEmail(user.email, user.name).catch((mailErr) => {
+      console.error("Welcome email warning:", mailErr?.message || mailErr);
+    });
 
     res.status(200).json({
       success: true,
@@ -267,7 +316,9 @@ export const resetPassword = async (req, res) => {
     user.resetPasswordExpiresAt = undefined;
     await user.save();
 
-    await sendResetSuccessEmail(user.email);
+    sendResetSuccessEmail(user.email).catch((mailErr) => {
+      console.error("Reset confirmation email warning:", mailErr?.message || mailErr);
+    });
 
     res.status(200).json({
       success: true,

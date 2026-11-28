@@ -13,11 +13,12 @@ const SignUpPage = () => {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
-  const { signup, error, isLoading, clearError } = useAuthStore();
+  const { signup, error, isLoading, clearError, warmupServer } = useAuthStore();
 
   useEffect(() => {
     clearError();
-  }, [clearError]);
+    warmupServer();
+  }, [clearError, warmupServer]);
 
   const handleSignUp = async (e) => {
     e.preventDefault();
@@ -58,6 +59,7 @@ const SignUpPage = () => {
               placeholder="Full name"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              required
             />
           </div>
 
@@ -68,6 +70,7 @@ const SignUpPage = () => {
               placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
             />
           </div>
 
@@ -78,6 +81,8 @@ const SignUpPage = () => {
               placeholder="Create a password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              minLength={6}
+              required
             />
           </div>
 

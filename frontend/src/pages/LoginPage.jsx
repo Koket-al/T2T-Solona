@@ -10,11 +10,12 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const { login, isLoading, error, clearError } = useAuthStore();
+  const { login, isLoading, error, needsVerification, clearError, warmupServer } = useAuthStore();
 
   useEffect(() => {
     clearError();
-  }, [clearError]);
+    warmupServer();
+  }, [clearError, warmupServer]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -53,6 +54,7 @@ const LoginPage = () => {
               placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              required
             />
           </div>
 
@@ -63,6 +65,7 @@ const LoginPage = () => {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              required
             />
           </div>
 
@@ -78,7 +81,18 @@ const LoginPage = () => {
               animate={{ opacity: 1 }} 
               className="cyber-error-box"
             >
-              <ShieldCheck size={16} /> {error}
+              <ShieldCheck size={16} />{" "}
+              <span>
+                {error}
+                {needsVerification && (
+                  <>
+                    {" "}
+                    <Link to="/verify-email" style={{ textDecoration: "underline", fontWeight: 700, color: "inherit" }}>
+                      Verify email now →
+                    </Link>
+                  </>
+                )}
+              </span>
             </motion.div>
           )}
 

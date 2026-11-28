@@ -15,7 +15,7 @@ export const api = axios.create({
   baseURL: apiBaseUrl,
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
-  timeout: 45000,
+  timeout: 60000,
 });
 
 function extractErrorMessage(err, fallback) {
@@ -27,6 +27,14 @@ function extractErrorMessage(err, fallback) {
     return `Cannot reach backend server (${apiBaseUrl}). Wait 30s if Render is waking up and retry.`;
   }
   return `${fallback} (HTTP ${err.response.status})`;
+}
+
+function readStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("user"));
+  } catch {
+    return null;
+  }
 }
 
 // Automatically attach JWT token to every request
@@ -41,25 +49,37 @@ api.interceptors.request.use((config) => {
 });
 
 export const useAuthStore = create((set) => ({
-  user: JSON.parse(localStorage.getItem("user")) || null,
+  user: readStoredUser(),
   isAuthenticated: !!localStorage.getItem("token"),
   isLoading: false,
   error: null,
+  needsVerification: false,
+  pendingEmail: readStoredUser()?.isVerified === false ? readStoredUser()?.email || null : null,
   message: null,
   isCheckingAuth: false,
 
-  clearError: () => set({ error: null }),
+  clearError: () => set({ error: null, needsVerification: false }),
   clearMessage: () => set({ message: null }),
+  warmupServer: () => {
+    api.get("/health", { timeout: 45000 }).catch(() => {});
+  },
 
   // ---------------- 1. AUTHENTICATION ACTIONS ----------------
 
   signup: async (email, password, name) => {
-    set({ isLoading: true, error: null });
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanName = String(name || "").trim();
+    set({ isLoading: true, error: null, needsVerification: false });
     try {
-      const res = await api.post("/auth/signup", { email, password, name });
+      const res = await api.post("/auth/signup", { email: cleanEmail, password, name: cleanName });
       localStorage.removeItem("token");
       localStorage.setItem("user", JSON.stringify(res.data.user));
-      set({ user: res.data.user, isAuthenticated: false, isLoading: false });
+      set({
+        user: res.data.user,
+        pendingEmail: res.data.user?.email || cleanEmail,
+        isAuthenticated: false,
+        isLoading: false,
+      });
       return res.data;
     } catch (err) {
       set({ error: extractErrorMessage(err, "Signup failed"), isLoading: false });
@@ -68,15 +88,27 @@ export const useAuthStore = create((set) => ({
   },
 
   login: async (email, password) => {
-    set({ isLoading: true, error: null });
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    set({ isLoading: true, error: null, needsVerification: false });
     try {
-      const res = await api.post("/auth/login", { email, password });
+      const res = await api.post("/auth/login", { email: cleanEmail, password });
       if (res.data.token) localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
-      set({ user: res.data.user, isAuthenticated: true, isLoading: false });
+      set({
+        user: res.data.user,
+        pendingEmail: null,
+        isAuthenticated: true,
+        isLoading: false,
+      });
       return res.data;
     } catch (err) {
-      set({ error: extractErrorMessage(err, "Login failed"), isLoading: false });
+      const needsVerification = Boolean(err?.response?.data?.needsVerification);
+      set({
+        error: extractErrorMessage(err, "Login failed"),
+        needsVerification,
+        pendingEmail: needsVerification ? err?.response?.data?.email || cleanEmail : null,
+        isLoading: false,
+      });
       throw err;
     }
   },
@@ -84,11 +116,18 @@ export const useAuthStore = create((set) => ({
   verifyEmail: async (code) => {
     set({ isLoading: true, error: null });
     try {
-      const res = await api.post("/auth/verify-email", { code });
+      const res = await api.post("/auth/verify-email", { code: String(code || "").trim() });
       if (res.data.token) localStorage.setItem("token", res.data.token);
       const updatedUser = { ...res.data.user, isVerified: true };
       localStorage.setItem("user", JSON.stringify(updatedUser));
-      set({ user: updatedUser, isAuthenticated: Boolean(res.data.token || localStorage.getItem("token")), isLoading: false, message: "Email verified!" });
+      set({
+        user: updatedUser,
+        pendingEmail: null,
+        needsVerification: false,
+        isAuthenticated: Boolean(res.data.token || localStorage.getItem("token")),
+        isLoading: false,
+        message: "Email verified!",
+      });
       return res.data;
     } catch (err) {
       set({ error: extractErrorMessage(err, "Verification failed"), isLoading: false });
@@ -96,20 +135,42 @@ export const useAuthStore = create((set) => ({
     }
   },
 
+  resendVerification: async (email) => {
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    set({ isLoading: true, error: null });
+    try {
+      const res = await api.post("/auth/resend-verification", { email: cleanEmail });
+      set({ isLoading: false, message: res.data.message });
+      return res.data;
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Could not resend code");
+      set({ error: msg, isLoading: false });
+      throw new Error(msg);
+    }
+  },
+
   checkAuth: async () => {
     set({ isCheckingAuth: true });
     const token = localStorage.getItem("token");
     if (!token) {
-      set({ isAuthenticated: false, isCheckingAuth: false, user: null });
+      const storedUser = readStoredUser();
+      const pendingUser = storedUser && storedUser.isVerified === false ? storedUser : null;
+      set({
+        isAuthenticated: false,
+        isCheckingAuth: false,
+        user: pendingUser,
+        pendingEmail: pendingUser?.email || null,
+      });
       return;
     }
     try {
       const res = await api.get("/auth/check-auth");
+      localStorage.setItem("user", JSON.stringify(res.data.user));
       set({ user: res.data.user, isAuthenticated: true, isCheckingAuth: false });
     } catch (err) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      set({ isAuthenticated: false, isCheckingAuth: false, user: null });
+      set({ isAuthenticated: false, isCheckingAuth: false, user: null, pendingEmail: null });
     }
   },
 
@@ -117,17 +178,18 @@ export const useAuthStore = create((set) => ({
     try { await api.post("/auth/logout"); } catch (e) {}
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    set({ user: null, isAuthenticated: false });
+    set({ user: null, pendingEmail: null, needsVerification: false, isAuthenticated: false });
   },
 
   forgotPassword: async (email) => {
+    const cleanEmail = String(email || "").trim().toLowerCase();
     set({ isLoading: true, error: null });
     try {
-      const res = await api.post("/auth/forgot-password", { email });
+      const res = await api.post("/auth/forgot-password", { email: cleanEmail });
       set({ message: res.data.message, isLoading: false });
       return res.data;
     } catch (err) {
-      set({ error: err.response?.data?.message || "Reset Error", isLoading: false });
+      set({ error: extractErrorMessage(err, "Reset Error"), isLoading: false });
       throw err;
     }
   },
@@ -139,7 +201,7 @@ export const useAuthStore = create((set) => ({
       set({ message: res.data.message, isLoading: false });
       return res.data;
     } catch (err) {
-      set({ error: err.response?.data?.message || "Update Error", isLoading: false });
+      set({ error: extractErrorMessage(err, "Update Error"), isLoading: false });
       throw err;
     }
   },

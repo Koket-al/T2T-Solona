@@ -24,6 +24,12 @@ export const sender = {
 export const mailtrapClient = {
     send: async (emailData) => {
         try {
+            if (process.env.NODE_ENV === "test") {
+                return { messageId: "test-skipped", accepted: emailData.to.map((r) => r.email) };
+            }
+            if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+                throw new Error("Email service not configured (missing GMAIL_USER or GMAIL_APP_PASSWORD).");
+            }
             console.log('Preparing to send email to:', emailData.to);
             
             const mailOptions = {

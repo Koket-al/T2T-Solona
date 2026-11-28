@@ -4,6 +4,7 @@ import {
   logout,
   signup,
   verifyEmail,
+  resendVerification,
   forgotPassword,
   resetPassword,
   checkAuth,
@@ -24,6 +25,7 @@ router.post("/login", loginLimiter, login);
 router.post("/logout", logout);
 
 router.post("/verify-email", authRecoveryLimiter, verifyEmail);
+router.post("/resend-verification", authRecoveryLimiter, resendVerification);
 router.post("/forgot-password", authRecoveryLimiter, forgotPassword);
 router.post("/reset-password/:token", authRecoveryLimiter, resetPassword);
 

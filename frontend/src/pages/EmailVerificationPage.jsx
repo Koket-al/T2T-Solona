@@ -7,10 +7,11 @@ import "../pages/EmailVerificationPage.css";
 
 const EmailVerificationPage = () => {
   const [code, setCode] = useState(["", "", "", "", "", ""]);
+  const [resendEmailInput, setResendEmailInput] = useState("");
   const inputRefs = useRef([]);
   const navigate = useNavigate();
 
-  const { error, isLoading, verifyEmail, clearError, user } = useAuthStore();
+  const { error, isLoading, verifyEmail, resendVerification, clearError, user, pendingEmail } = useAuthStore();
 
   const handleChange = (index, value) => {
     if (error) clearError();
@@ -105,12 +106,43 @@ const EmailVerificationPage = () => {
             {isLoading ? "Verifying..." : "Verify Email"}
           </motion.button>
 
+          {!user?.email && !pendingEmail && (
+            <input
+              type="email"
+              placeholder="Your email (for resending code)"
+              value={resendEmailInput}
+              onChange={(e) => setResendEmailInput(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                marginBottom: "12px",
+                borderRadius: "8px",
+                border: "1px solid #cbd5e1",
+                fontSize: "0.88rem",
+                boxSizing: "border-box",
+              }}
+            />
+          )}
+
           <p className="resend-text">
             Didn't receive a code?{" "}
             <button
               type="button"
               className="resend-link"
-              onClick={() => toast.success("New code requested")}
+              disabled={isLoading}
+              onClick={async () => {
+                const targetEmail = user?.email || pendingEmail || resendEmailInput.trim();
+                if (!targetEmail) {
+                  toast.error("Enter your email address first to resend the code.");
+                  return;
+                }
+                try {
+                  const res = await resendVerification(targetEmail);
+                  toast.success(res.message || "New verification code sent.");
+                } catch (err) {
+                  toast.error(err.message || "Could not resend verification code.");
+                }
+              }}
             >
               Resend Code
             </button>

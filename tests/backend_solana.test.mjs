@@ -8,6 +8,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
+import bcryptjs from "bcryptjs";
 import nacl from "tweetnacl";
 import bs58 from "bs58";
 import { Keypair, Connection, LAMPORTS_PER_SOL } from "@solana/web3.js";
@@ -75,6 +76,7 @@ test("Backend API + MongoDB + Solana Anchor integration (original off-chain flow
   const programId = "5toVKikujs4gLWcsBKmci3qjUu7khKkhPsKsPHsyf9Wx";
   const programSoPath = path.resolve(process.cwd(), "target/deploy/t2t_token.so");
 
+  process.env.NODE_ENV = "test";
   process.env.SOLANA_CLUSTER = "localnet";
   process.env.SOLANA_RPC_URL = rpcUrl;
   process.env.SOLANA_PROGRAM_ID = programId;
@@ -347,8 +349,35 @@ test("Backend API + MongoDB + Solana Anchor integration (original off-chain flow
       assert.equal(reloadedBuyer.tokenBalance, 0);
       assert.equal(reloadedItem.stock, 4);
 
-      // 4. Login & Signup rate limits enforce 429 after 10 attempts
-      for (let i = 0; i < 10; i += 1) {
+      // 4. Unverified login check + verify-email issues JWT + successful login flow
+      const unverifiedHash = await bcryptjs.hash("Secret123!", 10);
+      await User.create({
+        email: "verifyflow@t2t.eco",
+        password: unverifiedHash,
+        name: "Verify Flow User",
+        isVerified: false,
+        verificationToken: "654321",
+        verificationTokenExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      });
+
+      const badPwUnverified = await apiCall("/api/auth/login", "POST", { email: "verifyflow@t2t.eco", password: "WrongPassword!" });
+      assert.equal(badPwUnverified.status, 400);
+      assert.equal(badPwUnverified.data.needsVerification, undefined);
+
+      const goodPwUnverified = await apiCall("/api/auth/login", "POST", { email: "verifyflow@t2t.eco", password: "Secret123!" });
+      assert.equal(goodPwUnverified.status, 400);
+      assert.equal(goodPwUnverified.data.needsVerification, true);
+
+      const verifiedRes = await apiCall("/api/auth/verify-email", "POST", { code: "654321" });
+      assert.equal(verifiedRes.status, 200);
+      assert.ok(verifiedRes.data.token);
+
+      const loginOk = await apiCall("/api/auth/login", "POST", { email: "verifyflow@t2t.eco", password: "Secret123!" });
+      assert.equal(loginOk.status, 200);
+      assert.ok(loginOk.data.token);
+
+      // 5. Login & Signup rate limits enforce 429 after 10 failed attempts (badPwUnverified used 1 + goodPwUnverified used 1 = 2; 8 more = 10, 11th = 429)
+      for (let i = 0; i < 8; i += 1) {
         await apiCall("/api/auth/login", "POST", { email: "nobody@t2t.eco", password: "wrongpassword" });
       }
       const blockedLogin = await apiCall("/api/auth/login", "POST", { email: "nobody@t2t.eco", password: "wrongpassword" });
