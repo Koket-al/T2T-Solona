@@ -72,6 +72,9 @@ const EmailVerificationPage = () => {
         <p className="verification-subtitle">
           Enter the 6-digit code sent to your email.
         </p>
+        <p style={{ fontSize: "0.82rem", color: "#b45309", background: "#fef3c7", padding: "8px 12px", borderRadius: "8px", marginBottom: "14px", fontWeight: 600 }}>
+          Not in your inbox? Please check your Spam or Junk folder.
+        </p>
 
         {error && <p className="error-message">{error}</p>}
 
