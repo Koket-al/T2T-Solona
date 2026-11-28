@@ -14,7 +14,7 @@ export const transporter = nodemailer.createTransport({
 
 export const sender = {
     email: process.env.GMAIL_USER,
-    name: "COCA-COLA 🍻",
+    name: "T2T",
 };
 
 // Keep the same interface for easy replacement

@@ -43,18 +43,18 @@ export const sendWelcomeEmail = async (email, name) => {
             <html>
             <head>
                 <meta charset="UTF-8">
-                <title>Welcome to Our App!</title>
+                <title>Welcome to T2T!</title>
             </head>
             <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
                 <div style="background: linear-gradient(to right, #af4c89ff, #45a049); padding: 20px; text-align: center;">
-                    <h1 style="color: white; margin: 0;">Welcome to Our App!</h1>
+                    <h1 style="color: white; margin: 0;">Welcome to T2T!</h1>
                 </div>
                 <div style="background-color: #f9f9f9; padding: 20px; border-radius: 0 0 5px 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);">
                     <p>Hello ${escapeHtml(name)},</p>
                     <p>Welcome to our platform! Your account has been successfully verified.</p>
                     <p>We're excited to have you on board and look forward to serving you.</p>
                     <p>If you have any questions, feel free to reach out to our support team.</p>
-                    <p>Best regards,<br>coca-cola</p>
+                    <p>Best regards,<br>T2T</p>
                 </div>
             </body>
             </html>
@@ -63,7 +63,7 @@ export const sendWelcomeEmail = async (email, name) => {
         const response = await mailtrapClient.send({
             from: sender,
             to: recipient,
-            subject: "Welcome to Our App!",
+            subject: "Welcome to T2T!",
             html: welcomeHtml,
         });
 
