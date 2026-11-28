@@ -39,6 +39,9 @@ T2T turns plastic waste into digital tokens. Users collect points by checking bo
 | Anchor Program | `programs/t2t_token` (`5toVKikujs4gLWcsBKmci3qjUu7khKkhPsKsPHsyf9Wx`) |
 | Mint PDA | `7pxAgT1CVPr6kxU7Dvq4CYij7G9bBJPXyh9d1Q8sCjRg` |
 | Mint Authority | `FMGedBtJKTzkWzaMbSvPrdTMqXYxNjqENYCQqbkA25Qz` (PDA, no private key) |
+| Treasury ATA | `2ScEaYZcghtpyCX8hofizLUvBrpaWAExkcnf6Gz19j6o` |
+| Devnet Program Init Tx | `2wKHaMuMHUmiSjJxpQcCuzVxZNdwoN7FZLLHVSsuDUwVaUbewrBFq6vxkPBVQ2mDxk9ZXiNRBx6JaxyjM9hYV9jR` |
+| Devnet Pool Init Tx | `342ZEsgx8J2p3142aGTd2uwJXJZWykh2tgYrpikMDc4bTn3etdpuxUqs9EDD6QFBxjnBYDQXXMcCSxgQyXDyjdt` |
 
 ## Setup
 
