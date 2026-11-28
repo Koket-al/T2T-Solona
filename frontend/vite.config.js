@@ -1,14 +1,23 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    alias: {
+      buffer: "buffer/",
+    },
+  },
   define: {
-    // ✅ Fixes internal Stacks library requirements
-    global: 'globalThis',
-    'process.env': {},
+    global: "globalThis",
+    "process.env": {},
   },
   optimizeDeps: {
-    include: ['buffer'],
+    include: ["buffer"],
+    esbuildOptions: {
+      define: {
+        global: "globalThis",
+      },
+    },
   },
 });
