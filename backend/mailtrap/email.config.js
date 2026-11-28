@@ -21,9 +21,19 @@ export const sender = {
 };
 
 async function sendViaBrevoApi(emailData) {
-  const apiKey = process.env.BREVO_API_KEY?.trim();
-  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || "").trim();
+  const apiKey = (process.env.BREVO_API_KEY || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
   const senderName = (process.env.EMAIL_SENDER_NAME || "T2T").trim();
+
+  if (apiKey.startsWith("xsmtpsib-")) {
+    throw new Error(
+      "Wrong Brevo key type: xsmtpsib-... is an SMTP key. Generate a REST API key (starts with xkeysib-...) under Brevo Settings -> SMTP & API -> API Keys."
+    );
+  }
 
   if (!senderEmail) {
     throw new Error("Sender email is missing. Set BREVO_SENDER_EMAIL or GMAIL_USER.");
