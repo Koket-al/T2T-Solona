@@ -110,7 +110,7 @@ const MarketplacePage = () => {
               Collect at the store or get it delivered
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               onClick={() => setShowOrders(!showOrders)}
               className="table-action-btn"
@@ -141,7 +141,7 @@ const MarketplacePage = () => {
                   const st = statusLabels[order.status] || statusLabels.ready;
                   const active = ["ready", "preparing", "delivering"].includes(order.status);
                   return (
-                    <div key={order._id} className="grid-card" style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', padding: '14px 16px' }}>
+                    <div key={order._id} className="grid-card" style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', padding: '14px 16px', flexWrap: 'wrap' }}>
                       <img src={order.itemImage} alt={order.itemName}
                         style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '12px', background: 'var(--bg)', flexShrink: 0 }}
                         onError={e => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"%3E%3Crect fill="%23e4e9f0" width="100" height="100"/%3E%3C/svg%3E'; }} />
@@ -237,7 +237,7 @@ const MarketplacePage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px', marginBottom: '16px' }}>
                   <button
                     onClick={() => setFulfilment("pickup")}
                     style={{

@@ -176,7 +176,7 @@ const ShopManager = () => {
             <h1>Shop Manager</h1>
             <p>Add and manage products sold in the <strong style={{ color: 'var(--green-700)' }}>Marketplace</strong></p>
           </div>
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               onClick={() => setShowOrders(!showOrders)}
               className="table-action-btn"
@@ -213,7 +213,7 @@ const ShopManager = () => {
                       <img src={order.itemImage} alt={order.itemName}
                         style={{ width: '56px', height: '56px', objectFit: 'cover', borderRadius: '12px', background: 'var(--bg)', flexShrink: 0 }}
                         onError={e => { e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"%3E%3Crect fill="%23e4e9f0" width="100" height="100"/%3E%3C/svg%3E'; }} />
-                      <div style={{ flex: 1, minWidth: '220px' }}>
+                      <div style={{ flex: 1, minWidth: 'min(220px, 100%)' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                           <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>{order.itemName}</h4>
                           <span style={{ fontSize: '0.58rem', fontWeight: 800, letterSpacing: '0.5px', padding: '3px 9px', borderRadius: '999px', background: '#0f172a', color: '#fff', textTransform: 'uppercase' }}>{order.status}</span>
@@ -316,7 +316,7 @@ const ShopManager = () => {
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Click "Add Product" to create your first marketplace item.</p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
             {items.map(item => (
               <motion.div key={item._id} whileHover={{ y: -4 }} className="grid-card" style={{ opacity: item.isActive ? 1 : 0.55 }}>
                 <div style={{ position: 'relative' }}>
@@ -339,12 +339,12 @@ const ShopManager = () => {
                 <p style={{ color: 'var(--green-700)', fontWeight: 800, margin: 0 }}>
                   {item.price} T2T · Stock: {item.stock}{(item.soldCount ?? 0) > 0 ? ` · Sold: ${item.soldCount}` : ''}
                 </p>
-                <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                   <MapPin size={11} /> {item.pickupLocation || 'No pickup location set'}
                   <span style={{ color: 'var(--border-strong)' }}>·</span>
                   <Truck size={11} /> {item.deliveryFee > 0 ? `${item.deliveryFee} T2T delivery` : 'Free delivery'}
                 </p>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
                   <button onClick={() => handleRestock(item)} disabled={isLocked(item)} className="table-action-btn"
                     style={{ flex: 1, borderColor: 'var(--green-100)', background: 'var(--green-50)', color: 'var(--green-700)', opacity: isLocked(item) ? 0.45 : 1, cursor: isLocked(item) ? 'not-allowed' : 'pointer' }}>
                     <PackagePlus size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> RESTOCK

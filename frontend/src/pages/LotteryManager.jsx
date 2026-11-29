@@ -150,7 +150,7 @@ const LotteryManager = () => {
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Click "Add Prize" to create your first lottery draw.</p>
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '20px' }}>
             {prizes.map(prize => (
               <motion.div key={prize._id} whileHover={{ y: -4 }} className="grid-card" style={{ opacity: prize.isActive ? 1 : 0.55 }}>
                 <div style={{ position: 'relative' }}>
@@ -162,7 +162,7 @@ const LotteryManager = () => {
                 </div>
                 <h3 style={{ margin: '14px 0 4px', fontSize: '1rem', fontWeight: 700, textTransform: 'none', letterSpacing: 0, color: 'var(--text-primary)' }}>{prize.name}</h3>
                 <p style={{ color: 'var(--gold)', fontWeight: 800, margin: 0 }}>Ticket: {prize.ticketPrice} T2T</p>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
                   <button onClick={() => handleEdit(prize)} className="table-action-btn" style={{ flex: 1 }}><Pencil size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> EDIT</button>
                   <button onClick={() => handleToggleActive(prize)} className="table-action-btn" style={{ flex: 1 }}>
                     {prize.isActive ? 'HIDE' : 'SHOW'}

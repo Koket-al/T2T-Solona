@@ -94,7 +94,7 @@ const LotteryPage = () => {
             </div>
 
             <h2 style={{ marginTop: '50px', fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.4px', marginBottom: '18px' }}>Your tickets</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))', gap: '18px' }}>
                 {userTickets.map((t, i) => (
                     <motion.div key={t._id} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.04 }}
                       style={{ background: 'var(--glass)', backdropFilter: 'var(--glass-blur)', WebkitBackdropFilter: 'var(--glass-blur)', border: '1px solid var(--glass-border)', padding: '22px', borderRadius: '18px', textAlign: 'center', boxShadow: 'var(--glass-shadow)' }}>
@@ -115,7 +115,7 @@ const LotteryPage = () => {
                         <Trophy size={46} style={{ margin: '0 auto 12px', color: 'var(--gold)' }} />
                         <h2 style={{ fontWeight: 900, margin: 0, letterSpacing: '-0.8px' }}>Your Lucky Number!</h2>
                         <div style={{ background: 'linear-gradient(135deg, #fef3c7, #fde68a)', padding: '28px', borderRadius: '18px', margin: '20px 0', border: '2px dashed var(--gold)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.8)' }}>
-                            <span style={{ fontSize: '2.4rem', fontWeight: 900, letterSpacing: '4px', color: '#78350f' }}>#{newTicketNumber}</span>
+                            <span style={{ fontSize: 'clamp(1.6rem, 7vw, 2.4rem)', fontWeight: 900, letterSpacing: '4px', color: '#78350f' }}>#{newTicketNumber}</span>
                         </div>
                         <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Your number is saved. Good luck!</p>
                         <button onClick={() => setNewTicketNumber(null)} className="btn-gold" style={{ width: '100%', marginTop: '20px' }}>Done</button>

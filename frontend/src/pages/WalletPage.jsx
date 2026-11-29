@@ -129,7 +129,7 @@ const WalletPage = () => {
               <Coins size={18} style={{ color: "var(--green-600)" }} />
             </div>
             <div style={{ margin: "30px 0", textAlign: "center" }}>
-              <div style={{ fontSize: "3.6rem", fontWeight: 900, color: "var(--green-700)", letterSpacing: "-2px", lineHeight: 1.1 }}>
+              <div style={{ fontSize: "clamp(2.2rem, 8vw, 3.6rem)", fontWeight: 900, color: "var(--green-700)", letterSpacing: "-2px", lineHeight: 1.1 }}>
                 {tokens.toLocaleString()}{" "}
                 <small style={{ fontSize: "0.9rem", color: "var(--text-muted)", fontWeight: 800, letterSpacing: 0 }}>T2T</small>
               </div>
@@ -167,7 +167,7 @@ const WalletPage = () => {
           </motion.div>
 
           {/* HOW IT WORKS CARD */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="grid-card" style={{ gridColumn: "span 2" }}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="grid-card grid-span-full">
             <div className="card-header-flex">
               <h3>How your money works</h3>
               <ArrowRightLeft size={18} style={{ color: "var(--blue)" }} />
@@ -213,48 +213,50 @@ const WalletPage = () => {
                 No Solana conversions recorded yet. Earn 100 points and convert above.
               </p>
             ) : (
-              <table className="t2t-table" style={{ marginTop: "12px" }}>
-                <thead>
-                  <tr>
-                    <th>POOL</th>
-                    <th>AMOUNT</th>
-                    <th>DESTINATION</th>
-                    <th>STATUS</th>
-                    <th style={{ textAlign: "right" }}>EXPLORER</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentClaims.map((claim) => (
-                    <tr key={claim._id}>
-                      <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{claim.campaignCode}</td>
-                      <td style={{ fontWeight: 800, color: "var(--green-700)" }}>{claim.amountTokens} T2T</td>
-                      <td style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>
-                        {claim.destinationType === "phantom" ? shortenAddress(claim.recipientWallet, 5) : "T2T Treasury"}
-                      </td>
-                      <td>
-                        <span className={`status-chip ${claim.status === "confirmed" ? "ok" : claim.status === "failed" ? "bad" : "warn"}`}>
-                          {claim.status.toUpperCase()}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        {claim.explorerUrl ? (
-                          <a
-                            href={claim.explorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="table-action-btn"
-                            style={{ display: "inline-flex", alignItems: "center", gap: "4px", textDecoration: "none" }}
-                          >
-                            Explorer <ExternalLink size={11} />
-                          </a>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
+              <div className="table-scroll" style={{ marginTop: "12px" }}>
+                <table className="t2t-table">
+                  <thead>
+                    <tr>
+                      <th>POOL</th>
+                      <th>AMOUNT</th>
+                      <th>DESTINATION</th>
+                      <th>STATUS</th>
+                      <th style={{ textAlign: "right" }}>EXPLORER</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {recentClaims.map((claim) => (
+                      <tr key={claim._id}>
+                        <td style={{ fontWeight: 700, color: "var(--text-primary)" }}>{claim.campaignCode}</td>
+                        <td style={{ fontWeight: 800, color: "var(--green-700)" }}>{claim.amountTokens} T2T</td>
+                        <td style={{ color: "var(--text-secondary)", fontSize: "0.8rem" }}>
+                          {claim.destinationType === "phantom" ? shortenAddress(claim.recipientWallet, 5) : "T2T Treasury"}
+                        </td>
+                        <td>
+                          <span className={`status-chip ${claim.status === "confirmed" ? "ok" : claim.status === "failed" ? "bad" : "warn"}`}>
+                            {claim.status.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: "right" }}>
+                          {claim.explorerUrl ? (
+                            <a
+                              href={claim.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="table-action-btn"
+                              style={{ display: "inline-flex", alignItems: "center", gap: "4px", textDecoration: "none" }}
+                            >
+                              Explorer <ExternalLink size={11} />
+                            </a>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </motion.div>
         </div>

@@ -20,8 +20,15 @@ const AppSidebar = ({ onLogout }) => {
   return (
     <aside className="t2t-sidebar">
       <div className="sidebar-brand">
-        <div className="brand-logo">T2T</div>
-        <span>TECHNOLOGIES</span>
+        <div className="sidebar-brand-row">
+          <div className="sidebar-brand-title">
+            <div className="brand-logo">T2T</div>
+            <span>TECHNOLOGIES</span>
+          </div>
+          <button type="button" className="mobile-logout-btn" onClick={onLogout} aria-label="Logout">
+            <LogOut size={14} /> LOGOUT
+          </button>
+        </div>
       </div>
 
       <nav className="sidebar-nav">

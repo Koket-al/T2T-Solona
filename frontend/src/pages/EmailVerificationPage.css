@@ -116,3 +116,27 @@
 .resend-link:hover {
   text-decoration: underline;
 }
+
+@media (max-width: 480px) {
+    .verification-container {
+        padding: 16px;
+    }
+
+    .verification-card {
+        padding: 1.5rem 1rem;
+        border-radius: 18px;
+    }
+
+    .code-inputs {
+        gap: 0.35rem;
+    }
+
+    .code-input {
+        flex: 1 1 0;
+        min-width: 0;
+        width: 100%;
+        max-width: 2.5rem;
+        height: 2.75rem;
+        font-size: 1.15rem;
+    }
+}

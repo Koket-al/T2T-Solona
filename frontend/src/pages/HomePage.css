@@ -268,7 +268,7 @@
 
 .cards-container {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 22px;
 }
 
@@ -443,7 +443,26 @@
 }
 
 @media (max-width: 640px) {
-  .hero-section { padding: 60px 20px 50px; }
+  .nav-container { padding: 0 16px; }
+  .t2t-brand-mark .mark { font-size: 1.35rem; }
+  .t2t-brand-mark .sub { font-size: 0.52rem; letter-spacing: 2px; }
+  .nav-links { gap: 10px; }
+  .nav-links .btn-primary-green { padding: 10px 16px; font-size: 0.82rem; }
+  .hero-section { padding: 48px 16px 40px; }
+  .hero-title { font-size: clamp(2rem, 9vw, 2.7rem); letter-spacing: -1.5px; }
+  .hero-subtitle { font-size: 1rem; margin-bottom: 26px; }
+  .hero-btns { flex-direction: column; align-items: stretch; }
+  .hero-btns .btn-primary-green,
+  .hero-btns .btn-outline-slate { width: 100%; }
+  .id-card { padding: 24px 18px; }
+  .id-value { font-size: 1.65rem; }
+  .vision-section { padding: 64px 16px 56px; }
+  .features-section { padding: 56px 16px 64px; }
   .cards-container { grid-template-columns: 1fr; }
+  .feature-card { padding: 22px 18px; gap: 14px; flex-direction: column; }
+  .tech-section { padding: 64px 16px; }
+  .cta-section { padding: 72px 16px; }
+  .landing-footer { padding: 32px 16px; }
+  .footer-content { justify-content: center; text-align: center; }
   .proof-num { font-size: 1.5rem; }
 }

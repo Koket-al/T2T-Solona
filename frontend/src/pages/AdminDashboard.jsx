@@ -166,7 +166,7 @@ const AdminDashboard = () => {
         <div className="dashboard-grid">
 
           {/* BATCH PRODUCTION ENGINE */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card vault-card" style={{ gridColumn: 'span 2' }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid-card vault-card grid-span-full">
             <div className="card-header-flex">
                 <h3>Make Bottle Codes</h3>
                 <Cpu size={22} style={{ opacity: 0.8 }} />
@@ -175,7 +175,7 @@ const AdminDashboard = () => {
               Each bottle gets two unique codes: one for the cap and one for the body.
             </p>
 
-            <form onSubmit={handleGenerate} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            <form onSubmit={handleGenerate} className="responsive-grid-2">
 
                <div style={{ ...inputContainerStyle, background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)' }}>
                   <label style={{ ...labelStyle, color: 'rgba(255,255,255,0.8)' }}>Batch Name</label>
@@ -227,14 +227,14 @@ const AdminDashboard = () => {
                   />
                </div>
 
-               <button type="submit" disabled={isGenerating} className="convert-btn-ultra" style={{ gridColumn: 'span 2', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
+               <button type="submit" disabled={isGenerating} className="convert-btn-ultra grid-span-full" style={{ fontSize: '0.95rem', letterSpacing: '0.5px' }}>
                  {isGenerating ? "MAKING YOUR CODES..." : "CREATE BOTTLE CODES"}
                </button>
             </form>
           </motion.div>
 
           {/* CONVERSION RATE CONTROL */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 }} className="grid-card" style={{ gridColumn: 'span 2' }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 }} className="grid-card grid-span-full">
             <div className="card-header-flex">
               <h3>Token Conversion Rate</h3>
               <ArrowRightLeft size={18} style={{ color: 'var(--green-600)' }} />
@@ -270,42 +270,44 @@ const AdminDashboard = () => {
           </motion.div>
 
           {/* PRODUCTION HISTORY */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="grid-card" style={{ gridColumn: 'span 2' }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} className="grid-card grid-span-full">
             <div className="card-header-flex">
                 <h3>Codes Made So Far</h3>
                 <History size={18} style={{ color: 'var(--text-muted)' }} />
             </div>
-            <table className="t2t-table">
-                <thead>
-                    <tr>
-                        <th>BATCH ID</th>
-                        <th>UNITS (PAIRS)</th>
-                        <th>EXPIRY</th>
-                        <th style={{ textAlign: 'right' }}>ACTION</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {batches.map(b => (
-                        <tr key={b._id}>
-                            <td style={{ fontWeight: 700, color: 'var(--green-700)' }}>{b._id}</td>
-                            <td style={{ color: 'var(--text-secondary)' }}>{b.totalUnits / 2} Sets</td>
-                            <td style={{ color: 'var(--text-secondary)' }}>{b.expDate}</td>
-                            <td style={{ textAlign: 'right' }}>
-                                <button onClick={() => handleDownload(b._id)} className="table-action-btn">
-                                    <FileDown size={14} style={{ verticalAlign: 'middle', marginRight: '5px' }} /> DOWNLOAD CODES
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <div className="table-scroll">
+              <table className="t2t-table">
+                  <thead>
+                      <tr>
+                          <th>BATCH ID</th>
+                          <th>UNITS (PAIRS)</th>
+                          <th>EXPIRY</th>
+                          <th style={{ textAlign: 'right' }}>ACTION</th>
+                      </tr>
+                  </thead>
+                  <tbody>
+                      {batches.map(b => (
+                          <tr key={b._id}>
+                              <td style={{ fontWeight: 700, color: 'var(--green-700)' }}>{b._id}</td>
+                              <td style={{ color: 'var(--text-secondary)' }}>{b.totalUnits / 2} Sets</td>
+                              <td style={{ color: 'var(--text-secondary)' }}>{b.expDate}</td>
+                              <td style={{ textAlign: 'right' }}>
+                                  <button onClick={() => handleDownload(b._id)} className="table-action-btn">
+                                      <FileDown size={14} style={{ verticalAlign: 'middle', marginRight: '5px' }} /> DOWNLOAD CODES
+                                  </button>
+                              </td>
+                          </tr>
+                      ))}
+                  </tbody>
+              </table>
+            </div>
             {batches.length === 0 && <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '20px', fontSize: '0.88rem' }}>No bottle codes have been made yet.</p>}
           </motion.div>
 
           {/* LOGS */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="grid-card" style={{ gridColumn: 'span 2' }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 }} className="grid-card grid-span-full">
              <div className="card-header-flex"><h3>System Messages</h3><Terminal size={18} style={{ color: 'var(--blue)' }} /></div>
-             <div style={{ fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: '0.75rem', color: '#94a3b8', background: 'linear-gradient(160deg, #0f172a, #1e293b)', padding: '24px', borderRadius: '16px', lineHeight: 2, border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)' }}>
+             <div style={{ fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontSize: '0.75rem', color: '#94a3b8', background: 'linear-gradient(160deg, #0f172a, #1e293b)', padding: '18px', borderRadius: '16px', lineHeight: 2, border: '1px solid rgba(255,255,255,0.08)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)', wordBreak: 'break-word', overflowX: 'auto' }}>
                 <p><span style={{ color: '#475569' }}>[{new Date().toLocaleTimeString()}]</span> <span style={{ color: '#60a5fa' }}>SYNC:</span> T2T token node connected to Solana Devnet.</p>
                 <p><span style={{ color: '#475569' }}>[{new Date().toLocaleTimeString()}]</span> <span style={{ color: '#34d399' }}>LEDGER:</span> Identity T2T-9902 verified by AI Vision node.</p>
                 <p><span style={{ color: '#475569' }}>[{new Date().toLocaleTimeString()}]</span> <span style={{ color: '#fbbf24' }}>WARN:</span> Batch {form.batchId || '—'} pending industrial etching confirmation.</p>

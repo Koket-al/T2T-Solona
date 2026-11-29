@@ -19,8 +19,15 @@ const AdminSidebar = ({ onLogout }) => {
   return (
     <aside className="t2t-sidebar">
       <div className="sidebar-brand">
-        <div className="brand-logo">T2T</div>
-        <span style={{ color: "var(--green-700)", fontWeight: 800 }}>ADMIN PANEL</span>
+        <div className="sidebar-brand-row">
+          <div className="sidebar-brand-title">
+            <div className="brand-logo">T2T</div>
+            <span style={{ color: "var(--green-700)", fontWeight: 800 }}>ADMIN PANEL</span>
+          </div>
+          <button type="button" onClick={onLogout} className="mobile-logout-btn" aria-label="Logout">
+            <LogOut size={14} /> LOGOUT
+          </button>
+        </div>
       </div>
 
       <nav className="sidebar-nav">

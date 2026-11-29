@@ -50,7 +50,7 @@ const Inventory = () => {
         ) : (
           <>
             {/* ── SUMMARY CARDS ── */}
-            <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', marginBottom: '24px' }}>
+            <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(150px, 100%), 1fr))', marginBottom: '24px' }}>
               <div className="grid-card" style={{ padding: '22px' }}>
                 <Boxes size={20} style={{ color: 'var(--green-600)', marginBottom: '10px' }} />
                 <p style={{ fontSize: '1.8rem', fontWeight: 900, letterSpacing: '-1px', margin: 0 }}>{data.summary.totalProducts}</p>
@@ -75,7 +75,7 @@ const Inventory = () => {
 
             <div className="dashboard-grid">
               {/* ── PRODUCT STOCK TABLE ── */}
-              <div className="grid-card" style={{ gridColumn: 'span 2' }}>
+              <div className="grid-card grid-span-full">
                 <div className="card-header-flex">
                   <h3>Marketplace Stock</h3>
                   <Boxes size={18} style={{ color: 'var(--text-muted)' }} />
@@ -83,42 +83,44 @@ const Inventory = () => {
                 {data.products.length === 0 ? (
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', textAlign: 'center', padding: '20px' }}>No products in the marketplace yet. Add them in the Shop Manager.</p>
                 ) : (
-                  <table className="t2t-table">
-                    <thead>
-                      <tr>
-                        <th>PRODUCT</th>
-                        <th>PRICE</th>
-                        <th>STOCK</th>
-                        <th>STATUS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.products.map(p => (
-                        <tr key={p._id}>
-                          <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</td>
-                          <td style={{ color: 'var(--text-secondary)' }}>{p.price} T2T</td>
-                          <td>
-                            <span style={{
-                              fontWeight: 800,
-                              color: p.stock === 0 ? '#b91c1c' : p.stock <= 10 ? '#b45309' : 'var(--green-700)'
-                            }}>
-                              {p.stock}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={`status-chip ${p.stock === 0 ? 'bad' : p.stock <= 10 ? 'warn' : 'ok'}`}>
-                              {p.stock === 0 ? 'OUT' : p.stock <= 10 ? 'LOW' : p.isActive ? 'OK' : 'HIDDEN'}
-                            </span>
-                          </td>
+                  <div className="table-scroll">
+                    <table className="t2t-table">
+                      <thead>
+                        <tr>
+                          <th>PRODUCT</th>
+                          <th>PRICE</th>
+                          <th>STOCK</th>
+                          <th>STATUS</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {data.products.map(p => (
+                          <tr key={p._id}>
+                            <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{p.name}</td>
+                            <td style={{ color: 'var(--text-secondary)' }}>{p.price} T2T</td>
+                            <td>
+                              <span style={{
+                                fontWeight: 800,
+                                color: p.stock === 0 ? '#b91c1c' : p.stock <= 10 ? '#b45309' : 'var(--green-700)'
+                              }}>
+                                {p.stock}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`status-chip ${p.stock === 0 ? 'bad' : p.stock <= 10 ? 'warn' : 'ok'}`}>
+                                {p.stock === 0 ? 'OUT' : p.stock <= 10 ? 'LOW' : p.isActive ? 'OK' : 'HIDDEN'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
 
               {/* ── LOTTERY PRIZES ── */}
-              <div className="grid-card" style={{ gridColumn: 'span 2' }}>
+              <div className="grid-card grid-span-full">
                 <div className="card-header-flex">
                   <h3>Lottery Prizes</h3>
                   <Trophy size={18} style={{ color: 'var(--text-muted)' }} />
@@ -126,33 +128,35 @@ const Inventory = () => {
                 {data.prizes.length === 0 ? (
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', textAlign: 'center', padding: '20px' }}>No prizes configured yet. Add them in the Lottery Manager.</p>
                 ) : (
-                  <table className="t2t-table">
-                    <thead>
-                      <tr>
-                        <th>PRIZE</th>
-                        <th>TICKET PRICE</th>
-                        <th>STATUS</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.prizes.map(pr => (
-                        <tr key={pr._id}>
-                          <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{pr.name}</td>
-                          <td style={{ color: 'var(--text-secondary)' }}>{pr.ticketPrice} T2T</td>
-                          <td>
-                            <span className={`status-chip ${pr.isActive ? 'ok' : 'bad'}`}>
-                              {pr.isActive ? 'ACTIVE' : 'HIDDEN'}
-                            </span>
-                          </td>
+                  <div className="table-scroll">
+                    <table className="t2t-table">
+                      <thead>
+                        <tr>
+                          <th>PRIZE</th>
+                          <th>TICKET PRICE</th>
+                          <th>STATUS</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {data.prizes.map(pr => (
+                          <tr key={pr._id}>
+                            <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{pr.name}</td>
+                            <td style={{ color: 'var(--text-secondary)' }}>{pr.ticketPrice} T2T</td>
+                            <td>
+                              <span className={`status-chip ${pr.isActive ? 'ok' : 'bad'}`}>
+                                {pr.isActive ? 'ACTIVE' : 'HIDDEN'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
 
               {/* ── ECOSYSTEM STATS ── */}
-              <div className="grid-card vault-card" style={{ gridColumn: 'span 2' }}>
+              <div className="grid-card vault-card grid-span-full">
                 <div className="card-header-flex">
                   <h3>Ecosystem Totals</h3>
                   <Hash size={18} />
