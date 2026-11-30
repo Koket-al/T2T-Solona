@@ -176,7 +176,7 @@ const SmartBinAI = () => {
 
             {step === 1 && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <div style={{ position: 'relative', width: '100%', height: 'clamp(220px, 48vw, 280px)', borderRadius: '18px', overflow: 'hidden', border: '1px solid var(--glass-border)', boxShadow: 'var(--shadow-md)', background: '#0f172a' }}>
+                <div role="region" aria-label="Smart Bin camera preview" style={{ position: 'relative', width: '100%', height: 'clamp(220px, 48vw, 280px)', borderRadius: '18px', overflow: 'hidden', border: '1px solid var(--glass-border)', boxShadow: 'var(--shadow-md)', background: '#0f172a' }}>
                   <video ref={videoRef} autoPlay muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
                   {isAiLoading && (
