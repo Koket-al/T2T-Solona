@@ -640,3 +640,8 @@
     .t2t-table { min-width: 440px; font-size: 0.82rem; }
     .t2t-table th, .t2t-table td { padding: 10px 8px; }
 }
+
+.table-scroll {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
