@@ -96,3 +96,9 @@ npm run dev        # frontend on :5173
 **Blockchain**
 - Rust + Anchor Framework (`1.2.2`)
 - Solana SPL Token Program (Devnet / Localnet)
+
+## Repository Structure
+
+- `frontend/` — React + Vite client (Phantom wallet adapter, TensorFlow.js Smart Bin AI, Shop, Lottery, Wallet, Admin Panel).
+- `backend/` — Express + MongoDB API server (off-chain bottle code ledger, auth, marketplace, and Anchor/Solana minting service).
+- `programs/t2t_token/` — Anchor Rust program managing `ProgramConfig`, `MintAuthority` PDA, and SPL token minting on Solana Devnet.
