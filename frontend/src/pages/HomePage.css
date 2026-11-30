@@ -466,3 +466,9 @@
   .footer-content { justify-content: center; text-align: center; }
   .proof-num { font-size: 1.5rem; }
 }
+
+.nav-links a:focus-visible {
+  outline: 2px solid var(--green-600);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
