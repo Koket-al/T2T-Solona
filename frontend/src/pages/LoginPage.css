@@ -227,3 +227,7 @@
         text-align: center;
     }
 }
+
+.login-gate-wrapper {
+    scroll-behavior: smooth;
+}
