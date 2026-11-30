@@ -17,6 +17,7 @@ pub struct UpdateConfig<'info> {
     pub config: Account<'info, ProgramConfig>,
 }
 
+/// Updates program configuration fields (admin, reward signer, conversion rate, or pause state).
 pub fn handle_update_config(
     ctx: Context<UpdateConfig>,
     new_admin: Option<Pubkey>,
