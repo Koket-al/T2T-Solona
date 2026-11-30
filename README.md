@@ -102,3 +102,8 @@ npm run dev        # frontend on :5173
 - `frontend/` — React + Vite client (Phantom wallet adapter, TensorFlow.js Smart Bin AI, Shop, Lottery, Wallet, Admin Panel).
 - `backend/` — Express + MongoDB API server (off-chain bottle code ledger, auth, marketplace, and Anchor/Solana minting service).
 - `programs/t2t_token/` — Anchor Rust program managing `ProgramConfig`, `MintAuthority` PDA, and SPL token minting on Solana Devnet.
+
+## Accessibility & Responsiveness
+
+- Supports mobile (`320px+`), tablet, and desktop viewports with responsive grids, scrollable data tables, and accessible mobile navigation.
+- Includes `aria-label` landmarks, dialog roles, and `:focus-visible` keyboard focus indicators across auth and dashboard views.
