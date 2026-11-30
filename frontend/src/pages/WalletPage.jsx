@@ -244,6 +244,7 @@ const WalletPage = () => {
                               target="_blank"
                               rel="noreferrer"
                               className="table-action-btn"
+                              aria-label={`View ${claim.campaignCode} transaction on Solana Explorer`}
                               style={{ display: "inline-flex", alignItems: "center", gap: "4px", textDecoration: "none" }}
                             >
                               Explorer <ExternalLink size={11} />
