@@ -110,7 +110,7 @@ const LotteryPage = () => {
         {/* Ticket Popup */}
         <AnimatePresence>
             {newTicketNumber && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+                <motion.div role="dialog" aria-modal="true" aria-label="Your lucky lottery number" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
                     <motion.div initial={{ scale: 0.6, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: 'spring', damping: 20, stiffness: 260 }} style={{ background: 'var(--glass-strong)', backdropFilter: 'var(--glass-blur)', WebkitBackdropFilter: 'var(--glass-blur)', border: '1px solid var(--glass-border)', borderRadius: '26px', boxShadow: 'var(--shadow-lg)', maxWidth: '360px', width: '100%', textAlign: 'center', padding: '38px 30px' }}>
                         <Trophy size={46} style={{ margin: '0 auto 12px', color: 'var(--gold)' }} />
                         <h2 style={{ fontWeight: 900, margin: 0, letterSpacing: '-0.8px' }}>Your Lucky Number!</h2>
@@ -118,7 +118,7 @@ const LotteryPage = () => {
                             <span style={{ fontSize: 'clamp(1.6rem, 7vw, 2.4rem)', fontWeight: 900, letterSpacing: '4px', color: '#78350f' }}>#{newTicketNumber}</span>
                         </div>
                         <p style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Your number is saved. Good luck!</p>
-                        <button onClick={() => setNewTicketNumber(null)} className="btn-gold" style={{ width: '100%', marginTop: '20px' }}>Done</button>
+                        <button type="button" onClick={() => setNewTicketNumber(null)} className="btn-gold" aria-label="Close lucky number modal" style={{ width: '100%', marginTop: '20px' }}>Done</button>
                     </motion.div>
                 </motion.div>
             )}
