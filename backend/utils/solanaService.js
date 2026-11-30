@@ -1,3 +1,7 @@
+/**
+ * Solana & Anchor service for T2T SPL token minting, PDA derivation,
+ * and on-chain campaign/config management.
+ */
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
