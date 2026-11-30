@@ -30,7 +30,7 @@ const AdminSidebar = ({ onLogout }) => {
         </div>
       </div>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" aria-label="Admin navigation">
         {links.map(({ to, icon: Icon, label }) => (
           <Link key={to} to={to} className={`nav-item ${isActive(to)}`}>
             <Icon size={18} /> {label}
@@ -39,7 +39,7 @@ const AdminSidebar = ({ onLogout }) => {
       </nav>
 
       <div className="sidebar-footer">
-        <button onClick={onLogout} className="logout-btn-premium">
+        <button type="button" onClick={onLogout} className="logout-btn-premium">
           <LogOut size={16} /> LOGOUT
         </button>
       </div>
