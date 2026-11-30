@@ -24,6 +24,9 @@ import {
   initializeProgramOnChain,
 } from "../utils/solanaService.js";
 
+/**
+ * Ensures the reward signer keypair JSON exists on disk, generating one if missing.
+ */
 function ensureRewardSignerKeypairFile() {
   const target = process.env.SOLANA_REWARD_SIGNER_KEYPAIR || "./backend/keypairs/reward-signer.json";
   const resolved = path.isAbsolute(target)
